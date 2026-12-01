@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../errors/app_failure.dart';
 import '../errors/result.dart';
 import '../logging/app_logger.dart';
+import '../storage/keychain_token_store.dart';
 
 /// Runs an API call and converts any error into a [Result], so repositories
 /// never throw and the UI never sees a [DioException]:
@@ -54,7 +55,10 @@ AppFailure mapDioError(DioException error) {
     case DioExceptionType.cancel:
       return const UnknownFailure('The request was cancelled.');
     case DioExceptionType.unknown:
-      return const UnknownFailure();
+      // e.g. the auth interceptor couldn't read the token from the Keychain.
+      return error.error is KeychainException
+          ? const StorageFailure()
+          : const UnknownFailure();
     case DioExceptionType.badResponse:
       // badResponse always has a response; still no `!`, just a fallback.
       return _fromResponse(error.response);

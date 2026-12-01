@@ -6,7 +6,9 @@ import '../logging/app_logger.dart';
 import '../network/auth_interceptor.dart';
 import '../network/dio_client.dart';
 import '../network/logging_interceptor.dart';
+import '../platform/pigeon/keychain_api.g.dart';
 import '../router/app_router.dart';
+import '../storage/keychain_token_store.dart';
 import '../storage/token_store.dart';
 
 /// Service locator. Used ONLY at the composition root (here, `main`, and
@@ -26,8 +28,10 @@ Future<void> configureDependencies(AppEnv env) async {
     ..registerSingleton<AppEnv>(env)
     ..registerSingleton<AppLogger>(AppLogger())
     ..registerLazySingleton<AppRouter>(AppRouter.new)
-    // Swapped for the Keychain-backed store in step 5.
-    ..registerLazySingleton<TokenStore>(InMemoryTokenStore.new)
+    // Tokens live in the iOS Keychain via our Swift module (Pigeon).
+    ..registerLazySingleton<TokenStore>(
+      () => KeychainTokenStore(KeychainHostApi()),
+    )
     ..registerLazySingleton<LoggingInterceptor>(
       () => LoggingInterceptor(getIt()),
     )
