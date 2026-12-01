@@ -1,6 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../features/auth/data/auth_repository_impl.dart';
+import '../../features/auth/domain/repositories/auth_repository.dart';
+import '../../features/auth/presentation/login/login_cubit.dart';
+import '../../features/auth/presentation/register/register_cubit.dart';
+import '../../features/auth/presentation/session/session_cubit.dart';
 import '../env/app_env.dart';
 import '../logging/app_logger.dart';
 import '../network/auth_interceptor.dart';
@@ -27,11 +32,11 @@ Future<void> configureDependencies(AppEnv env) async {
   getIt
     ..registerSingleton<AppEnv>(env)
     ..registerSingleton<AppLogger>(AppLogger())
-    ..registerLazySingleton<AppRouter>(AppRouter.new)
-    // Tokens live in the iOS Keychain via our Swift module (Pigeon).
-    ..registerLazySingleton<TokenStore>(
-      () => KeychainTokenStore(KeychainHostApi()),
-    )
+    ..registerLazySingleton<AppRouter>(() => AppRouter(session: getIt()))
+    // Native modules (Pigeon-generated Dart side).
+    ..registerLazySingleton<KeychainHostApi>(KeychainHostApi.new)
+    // Tokens live in the iOS Keychain via our Swift module.
+    ..registerLazySingleton<TokenStore>(() => KeychainTokenStore(getIt()))
     ..registerLazySingleton<LoggingInterceptor>(
       () => LoggingInterceptor(getIt()),
     )
@@ -50,5 +55,26 @@ Future<void> configureDependencies(AppEnv env) async {
         env,
         interceptors: [getIt<LoggingInterceptor>(), getIt<AuthInterceptor>()],
       ),
-    );
+    )
+    // Features
+    ..registerLazySingleton<AuthRepository>(
+      () => AuthRepositoryImpl(
+        dio: getIt(),
+        tokenStore: getIt(),
+        keychain: getIt(),
+        logger: getIt(),
+        sessionExpired: getIt<AuthInterceptor>().sessionExpired,
+      ),
+    )
+    // App-wide state (one instance, provided at the root; the router reads
+    // it too). Screen cubits will use registerFactory instead.
+    ..registerLazySingleton<SessionCubit>(
+      () => SessionCubit(
+        getIt(),
+        minimumSplash: const Duration(milliseconds: 1500),
+      ),
+    )
+    // Screen cubits: a fresh instance per visit (no stale form state).
+    ..registerFactory<LoginCubit>(() => LoginCubit(getIt()))
+    ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt()));
 }

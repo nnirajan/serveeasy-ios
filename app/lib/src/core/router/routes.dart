@@ -3,7 +3,10 @@
 abstract final class Routes {
   static const splash = '/splash';
   static const login = '/login';
-  static const register = '/register';
+
+  /// Nested under login, so it's pushed ON TOP of login: back button and
+  /// iOS swipe-back return to login instead of replacing it.
+  static const register = '/login/register';
 
   // Tabs (StatefulShellRoute branches).
   static const services = '/services';

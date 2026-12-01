@@ -13,10 +13,10 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 - [x] **3. Mock server** (lean) — shelf: auth + refresh rotation, services (search/category/price/distance) + slots, bookings (409, cancel rule), WS `/ws/bookings` + auto-confirm, `/admin/bookings/{id}/status`, `/admin/expire-tokens`, `?fail=`, latency
 - [x] **4. Network** (1h) — Dio client, auth + queued refresh interceptor, error → `AppFailure` mapping, logging interceptor
 - [x] **5. Swift Keychain** (1.25h) — Pigeon API, save/read/delete, typed errors, reinstall wipe
-- [ ] **6. Auth flow** (1.75h) — splash/session check, login, register, logout (widget test → step 13)
+- [x] **6. Auth flow** (1.75h) — splash/session check, login, register, logout (widget test → step 13)
 
 ### Dec 2
-- [ ] **7. Services** (2.5h) — list (infinite scroll, pull-to-refresh, search debounce, category + price filter), detail, Hive cache, connectivity + offline banner
+- [ ] **7. Services** (2.5h) — first: shared `LoadStatus` + reusable `LoadingView`/`EmptyView`/`ErrorView(onRetry)`/`OfflineBanner` (decision 39); list (infinite scroll, pull-to-refresh, search debounce, category + price filter), detail, Hive cache, connectivity + offline banner
 - [ ] **8. Bookings** (2h) — create (date → slots → notes → confirm, 409), my bookings tabs, detail timeline, cancel + confirm (widget test → step 13)
 - [ ] **9. Realtime** (1h) — WS client, backoff + jitter, repo stream → list/detail cubits, refetch on reconnect
 - [ ] **10. Swift Location + MapKit** (2.5h) — ⚠ new Pigeon files need `swiftOptions: SwiftOptions(includeErrorClass: false)` (PigeonError already generated in KeychainApi.g.swift); add new Swift files to Runner target (classic pbxproj) — Pigeon + EventChannel location, permission states, stop on dispose; MKMapView platform view, pins, tap → Flutter; sort by distance
@@ -28,6 +28,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
   - [ ] network: AuthInterceptor (single-flight refresh, logout on rejected refresh, no refresh on /auth/*), mapDioError status table (step 4)
   - [ ] KeychainTokenStore (cache, single JSON item, PlatformException → KeychainException) with a fake KeychainHostApi (step 5)
   - [ ] (bonus) Swift Testing: KeychainStoreImpl save/read/update/delete, KeychainReinstallGuard with a test UserDefaults suite
+  - [ ] auth: AuthRepositoryImpl (login/register/restore/logout), SessionCubit (restore, expiry, reasons), LoginCubit/RegisterCubit, Validators, router redirect table (step 6)
   - [ ] repository tests with fake API (steps 6–8)
   - [ ] cubit tests incl. cancel rules (`bloc_test`)
   - [ ] widget: login validation · booking list loading/empty/error/data

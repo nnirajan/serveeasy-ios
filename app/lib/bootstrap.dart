@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app.dart';
 import 'src/core/di/injector.dart';
 import 'src/core/env/app_env.dart';
+import 'src/core/logging/app_bloc_observer.dart';
 import 'src/core/logging/app_logger.dart';
 import 'src/core/router/app_router.dart';
+import 'src/features/auth/presentation/session/session_cubit.dart';
 
 /// Everything that must happen before the first frame, in one place.
 ///
@@ -22,9 +26,19 @@ Future<void> bootstrap(AppEnv env) async {
 
   final logger = getIt<AppLogger>();
   _installErrorHandlers(logger);
+  Bloc.observer = AppBlocObserver(logger);
   logger.info('Starting ServeEasy (env: ${env.name})');
 
-  runApp(ServeEasyApp(router: getIt<AppRouter>().router));
+  // Check the Keychain for a saved session while the splash is showing; the
+  // router redirects as soon as the result is emitted.
+  unawaited(getIt<SessionCubit>().restore());
+
+  runApp(
+    ServeEasyApp(
+      router: getIt<AppRouter>().router,
+      session: getIt<SessionCubit>(),
+    ),
+  );
 }
 
 /// Routes every uncaught error through the redacting logger.

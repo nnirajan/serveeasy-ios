@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 
 import '../errors/app_failure.dart';
 import '../errors/result.dart';
@@ -30,6 +31,18 @@ Future<Result<T>> runApiCall<T>(
       );
     }
     return Err(failure);
+  } on KeychainException catch (error) {
+    // e.g. login succeeded but saving the tokens to the Keychain failed.
+    logger.warning('Secure storage failed during API call', error: error);
+    return const Err(StorageFailure());
+  } on PlatformException catch (error) {
+    // Native call made directly through Pigeon (e.g. saving the user).
+    logger.warning('Native call failed during API call', error: error.code);
+    return Err(
+      error.code == 'KEYCHAIN_ERROR'
+          ? const StorageFailure()
+          : const UnknownFailure(),
+    );
   } on Object catch (error, stackTrace) {
     // Almost always a parsing bug: the JSON didn't have the expected shape.
     logger.error(
@@ -74,6 +87,10 @@ AppFailure _fromResponse(Response<Object?>? response) {
       body.message ?? 'Please check the highlighted fields.',
       fieldErrors: body.fieldErrors,
     ),
+    // On /auth/* a 401 means "wrong credentials": show the server's message
+    // ("Invalid email or password."). Elsewhere it means the session ended.
+    401 when _isAuthEndpoint(response) && body.message != null =>
+      UnauthorizedFailure(body.message!),
     401 => const UnauthorizedFailure(),
     403 => const ForbiddenFailure(),
     404 => NotFoundFailure(body.message ?? 'Not found.'),
@@ -85,6 +102,9 @@ AppFailure _fromResponse(Response<Object?>? response) {
     _ => const UnknownFailure(),
   };
 }
+
+bool _isAuthEndpoint(Response<Object?>? response) =>
+    response?.requestOptions.path.startsWith('/auth/') ?? false;
 
 /// Our API's error shape: `{"message": "...", "errors": {"email": "..."}}`.
 /// Parsed defensively — a real backend or proxy may return HTML or nothing.

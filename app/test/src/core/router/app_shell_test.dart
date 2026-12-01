@@ -2,6 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:serveeasy/src/app.dart';
 import 'package:serveeasy/src/core/router/app_router.dart';
+import 'package:serveeasy/src/features/auth/domain/entities/user.dart';
+import 'package:serveeasy/src/features/auth/domain/repositories/auth_repository.dart';
+import 'package:serveeasy/src/features/auth/presentation/session/session_cubit.dart';
+
+/// Minimal stand-in: these tests only need a signed-in session.
+class _FakeAuthRepository implements AuthRepository {
+  @override
+  Stream<void> get sessionExpired => const Stream.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+const _user = User(id: '1', name: 'Test', email: 't@test.dev');
 
 void main() {
   Future<void> pumpApp(WidgetTester tester, Size size) async {
@@ -10,9 +24,13 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final appRouter = AppRouter();
-    addTearDown(appRouter.router.dispose);
-    await tester.pumpWidget(ServeEasyApp(router: appRouter.router));
+    final session = SessionCubit(_FakeAuthRepository())..signedIn(_user);
+    final appRouter = AppRouter(session: session);
+    addTearDown(appRouter.dispose);
+    addTearDown(session.close);
+    await tester.pumpWidget(
+      ServeEasyApp(router: appRouter.router, session: session),
+    );
     await tester.pumpAndSettle();
   }
 
