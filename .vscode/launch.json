@@ -1,0 +1,48 @@
+{
+    // Run panel configurations. Start "mock_server" first, then "app".
+    // The app needs --dart-define-from-file, or it stops at launch with
+    // "Missing API_BASE_URL" (see AppEnv).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "app (mock)",
+            "cwd": "app",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "args": ["--dart-define-from-file=env/mock.json"]
+        },
+        {
+            "name": "app (mock, profile mode)",
+            "cwd": "app",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "flutterMode": "profile",
+            "args": ["--dart-define-from-file=env/mock.json"]
+        },
+        {
+            "name": "app (mock, release mode)",
+            "cwd": "app",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "flutterMode": "release",
+            "args": ["--dart-define-from-file=env/mock.json"]
+        },
+        {
+            "name": "mock_server",
+            "cwd": "mock_server",
+            "request": "launch",
+            "type": "dart",
+            "program": "bin/server.dart"
+        }
+    ],
+    "compounds": [
+        {
+            // One click: starts the mock server and the app together.
+            "name": "mock_server + app",
+            "configurations": ["mock_server", "app (mock)"]
+        }
+    ]
+}
