@@ -9,7 +9,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 ### Dec 1
 - [x] **0. Scaffold** — folder, fvm 3.50.1, `flutter create` (iOS only, `com.nirajan.serveeasy`), strict analysis_options, VS Code fvm settings, built & launched on iPhone 17 + iPad Air 11" simulators
 - [x] **1. Core** (1h) — env config (`env/mock.json`), redacting logger, theme light/dark, go_router shell, get_it injector, `Result` + `AppFailure` — 14 tests; verified on iPhone 17 (light/dark) + iPad Air 11" (nav rail)
-- [ ] **2. Domain** (1h) — models (User, Service, Provider, Slot, Booking), `BookingStatus` + allowed transitions/`canCancel` (tests → step 13)
+- [x] **2. Domain** (1h) — models (User, Service, Provider, Slot, Booking), `BookingStatus` + allowed transitions/`canCancel` (tests → step 13)
 - [ ] **3. Mock server** (2h) — shelf: all endpoints, seeded data, refresh token, errors 400/401/404/409/500, WS `/ws/bookings`, `POST /admin/bookings/{id}/status`, fault toggles
 - [ ] **4. Network** (1h) — Dio client, auth + queued refresh interceptor, error → `AppFailure` mapping, logging interceptor
 - [ ] **5. Swift Keychain** (1.25h) — Pigeon API, save/read/delete, typed errors, reinstall wipe
