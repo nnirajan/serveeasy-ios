@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -95,7 +96,14 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    // Each step on its own: one failing must not skip the others.
+    // Optimistic logout: read the tokens BEFORE clearing them, start the
+    // server revoke WITHOUT waiting for it, and sign out locally right away.
+    // The user never waits on the network to log out.
+    final tokens = await _readTokensSafely();
+    if (tokens != null) unawaited(_revokeOnServer(tokens));
+
+    // Local clean-up ALWAYS runs. Each step on its own: one failing must not
+    // skip the others.
     // (Step 7 also clears the Hive cache here.)
     try {
       await _tokenStore.clear();
@@ -108,5 +116,34 @@ class AuthRepositoryImpl implements AuthRepository {
       _logger.warning('Logout: clearing user failed', error: error);
     }
     _logger.info('Signed out');
+  }
+
+  /// `POST /auth/logout` in the background: the server deletes our tokens,
+  /// so a stolen refresh token stops working. Fire-and-forget: it catches
+  /// everything itself (an unawaited Future must never throw), and a failure
+  /// is only logged — the user is already signed out locally.
+  Future<void> _revokeOnServer(AuthTokens tokens) async {
+    try {
+      await _dio.post<void>(
+        '/auth/logout',
+        data: {'refresh_token': tokens.refreshToken},
+        // The auth interceptor skips /auth/* paths, so send the access token
+        // explicitly: the server revokes it too.
+        options: Options(
+          headers: {'Authorization': 'Bearer ${tokens.accessToken}'},
+        ),
+      );
+    } on Object catch (error) {
+      _logger.warning('Logout: background server revoke failed', error: error);
+    }
+  }
+
+  Future<AuthTokens?> _readTokensSafely() async {
+    try {
+      return await _tokenStore.read();
+    } on Object catch (error) {
+      _logger.warning('Logout: could not read tokens to revoke', error: error);
+      return null;
+    }
   }
 }

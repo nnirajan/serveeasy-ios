@@ -87,6 +87,7 @@ class ProfilePage extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xl),
+                // Logout is optimistic (instant), so no loading state here.
                 OutlinedButton.icon(
                   onPressed: () => _confirmLogout(context),
                   icon: const Icon(Icons.logout),

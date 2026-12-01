@@ -21,7 +21,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 - [ ] **9. Realtime** (1h) — WS client, backoff + jitter, repo stream → list/detail cubits, refetch on reconnect
 - [ ] **10. Swift Location + MapKit** (2.5h) — ⚠ new Pigeon files need `swiftOptions: SwiftOptions(includeErrorClass: false)` (PigeonError already generated in KeychainApi.g.swift); add new Swift files to Runner target (classic pbxproj) — Pigeon + EventChannel location, permission states, stop on dispose; MKMapView platform view, pins, tap → Flutter; sort by distance
 - [ ] **11. Swift Push + deep links** (1.5h) — AppDelegate registration, token → `/devices`, foreground/background/cold-start, `.apns` file, `serveeasy://bookings/{id}`, permission after first booking
-- [ ] **12. Adaptive UI + a11y** (1h) — iPad split view both orientations, iPhone SE check, Dynamic Type, semantics, contrast
+- [ ] **12. Adaptive UI + a11y** (1h) — optional: iOS-style `CupertinoTabBar` (cupertino_ui) + CupertinoIcons on iPhone, keep rail on iPad (ask author); iPad split view both orientations, iPhone SE check, Dynamic Type, semantics, contrast
 - [ ] **13. Tests + docs** (2.5h — tests deferred here by author's choice) — analyze/format, README, architecture write-up. Owed tests:
   - [ ] `BookingStatus` transitions + `canCancel` (step 2)
   - [ ] model JSON parsing (step 2)

@@ -97,8 +97,13 @@ class SessionCubit extends Cubit<SessionState> {
   /// Called after a successful login or registration.
   void signedIn(User user) => emit(SessionAuthenticated(user));
 
+  /// Optimistic: the repository clears local state right away (the server
+  /// revoke runs in the background), so this completes almost instantly.
   Future<void> logout() async {
-    await _repository.logout();
+    // Only from a signed-in state (ignores a repeated call).
+    if (state is! SessionAuthenticated) return;
+
+    await _repository.logout(); // never throws; always clears locally
     if (isClosed) return;
     emit(const SessionUnauthenticated(reason: SignedOutReason.loggedOut));
   }
