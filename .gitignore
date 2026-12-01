@@ -1,0 +1,9 @@
+
+# FVM Version Cache
+.fvm/
+
+# macOS
+.DS_Store
+
+# Local env overrides (never commit real secrets)
+**/env/*.local.json

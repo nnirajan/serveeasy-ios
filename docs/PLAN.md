@@ -1,0 +1,39 @@
+# Build plan & progress
+
+Deadline Dec 3, 2026 1:00 PM — **submit by 12:00 PM**.
+Availability: Dec 1 all day (from 2:30 PM) · Dec 2 from 10:00 AM · Dec 3 10:00 AM–12:00 PM (video + submit only).
+Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift modules, cancel rules, 401/refresh, tests, README.
+
+## Status legend: [ ] todo · [~] in progress · [x] done
+
+### Dec 1
+- [x] **0. Scaffold** — folder, fvm 3.50.1, `flutter create` (iOS only, `com.nirajan.serveeasy`), strict analysis_options, VS Code fvm settings, built & launched on iPhone 17 + iPad Air 11" simulators
+- [x] **1. Core** (1h) — env config (`env/mock.json`), redacting logger, theme light/dark, go_router shell, get_it injector, `Result` + `AppFailure` — 14 tests; verified on iPhone 17 (light/dark) + iPad Air 11" (nav rail)
+- [ ] **2. Domain** (1h) — models (User, Service, Provider, Slot, Booking), `BookingStatus` + allowed transitions/`canCancel` (tests → step 13)
+- [ ] **3. Mock server** (2h) — shelf: all endpoints, seeded data, refresh token, errors 400/401/404/409/500, WS `/ws/bookings`, `POST /admin/bookings/{id}/status`, fault toggles
+- [ ] **4. Network** (1h) — Dio client, auth + queued refresh interceptor, error → `AppFailure` mapping, logging interceptor
+- [ ] **5. Swift Keychain** (1.25h) — Pigeon API, save/read/delete, typed errors, reinstall wipe
+- [ ] **6. Auth flow** (1.75h) — splash/session check, login, register, logout (widget test → step 13)
+
+### Dec 2
+- [ ] **7. Services** (2.5h) — list (infinite scroll, pull-to-refresh, search debounce, category + price filter), detail, Hive cache, connectivity + offline banner
+- [ ] **8. Bookings** (2h) — create (date → slots → notes → confirm, 409), my bookings tabs, detail timeline, cancel + confirm (widget test → step 13)
+- [ ] **9. Realtime** (1h) — WS client, backoff + jitter, repo stream → list/detail cubits, refetch on reconnect
+- [ ] **10. Swift Location + MapKit** (2.5h) — Pigeon + EventChannel location, permission states, stop on dispose; MKMapView platform view, pins, tap → Flutter; sort by distance
+- [ ] **11. Swift Push + deep links** (1.5h) — AppDelegate registration, token → `/devices`, foreground/background/cold-start, `.apns` file, `serveeasy://bookings/{id}`, permission after first booking
+- [ ] **12. Adaptive UI + a11y** (1h) — iPad split view both orientations, iPhone SE check, Dynamic Type, semantics, contrast
+- [ ] **13. Tests + docs** (2.5h — tests deferred here by author's choice) — analyze/format, README, architecture write-up. Owed tests:
+  - [ ] `BookingStatus` transitions + `canCancel` (step 2)
+  - [ ] model JSON parsing (step 2)
+  - [ ] repository tests with fake API (steps 6–8)
+  - [ ] cubit tests incl. cancel rules (`bloc_test`)
+  - [ ] widget: login validation · booking list loading/empty/error/data
+- [ ] **14. CI** (0.5h, optional) — GitHub Actions analyze + test
+
+### Dec 3
+- [ ] Screenshots + ≤3 min demo video (iPhone + iPad, map, live status, push tap, offline)
+- [ ] Final review → submit
+
+## Cut order if behind
+price filter UI → sort-by-distance in list → iPad landscape polish → CI → refresh token (fallback: 401 → logout)
+Optional if ahead: dev/prod flavors (Xcode schemes + bundle-id suffix) — ask author first
