@@ -19,13 +19,16 @@ import 'package:shelf_router/shelf_router.dart';
 ///   ACCESS_TTL_SECONDS  (default 900 = 15 min)
 ///   LATENCY_MS          (default 400; simulated network delay)
 ///
+/// `POST /admin/latency {"ms": 1500}` changes LATENCY_MS while running.
+///
 /// Any request with `?fail=<status>` (e.g. `?fail=500`) returns that error,
 /// to demo error states.
 Future<void> main() async {
   final env = Platform.environment;
   final port = int.tryParse(env['PORT'] ?? '') ?? 8080;
   final ttlSeconds = int.tryParse(env['ACCESS_TTL_SECONDS'] ?? '') ?? 900;
-  final latency = Duration(
+  // Mutable so it can be changed at runtime (POST /admin/latency).
+  var latency = Duration(
     milliseconds: int.tryParse(env['LATENCY_MS'] ?? '') ?? 400,
   );
 
@@ -39,11 +42,21 @@ Future<void> main() async {
   ServicesApi(db).addRoutes(router);
   BookingsApi(db, auth, realtime).addRoutes(router);
   realtime.addRoutes(router);
+  // Demo helper: change the simulated latency without restarting (so tokens
+  // and data survive). Body: {"ms": 1500}.
+  router.post('/admin/latency', (Request request) async {
+    final ms = (await readJsonObject(request))?['ms'];
+    if (ms is! int || ms < 0 || ms > 30000) {
+      return errorResponse(400, 'ms must be an integer 0–30000.');
+    }
+    latency = Duration(milliseconds: ms);
+    return jsonResponse({'latency_ms': ms});
+  });
 
   // Middleware runs top to bottom before the router (like interceptors).
   final handler = const Pipeline()
       .addMiddleware(logRequests())
-      .addMiddleware(_simulate(latency))
+      .addMiddleware(_simulate(() => latency))
       .addMiddleware(auth.requireAuth())
       .addHandler(router.call);
 
@@ -58,10 +71,12 @@ Future<void> main() async {
 }
 
 /// Adds network latency (so loading states are visible) and `?fail=<code>`.
-Middleware _simulate(Duration latency) => (Handler inner) {
+Middleware _simulate(Duration Function() latency) => (Handler inner) {
   return (Request request) async {
     final fail = int.tryParse(request.url.queryParameters['fail'] ?? '');
-    if (request.url.path != 'ws/bookings') await Future<void>.delayed(latency);
+    if (request.url.path != 'ws/bookings') {
+      await Future<void>.delayed(latency());
+    }
     if (fail != null) return errorResponse(fail, 'Simulated error ($fail).');
     return inner(request);
   };

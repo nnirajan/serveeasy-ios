@@ -115,6 +115,7 @@ class MockDb {
     ];
 
     // (name, category, price, minutes, provider index, active)
+    // Photos per category are in [_categoryImages].
     const catalogue = [
       ('Standard home clean', 'Cleaning', 89.0, 120, 0, true),
       ('Deep house clean', 'Cleaning', 189.5, 240, 0, true),
@@ -161,9 +162,9 @@ class MockDb {
         'price': price,
         'duration_minutes': minutes,
         'is_active': active,
-        // Placeholder photos (need internet; the app shows an icon if they
-        // fail to load).
-        'image_url': 'https://picsum.photos/seed/svc${i + 1}/600/400',
+        // One photo per category (needs internet; the app shows an icon if
+        // it fails to load). Credits: mock_server/README.md.
+        'image_url': _categoryImages[category],
         'provider': {
           'id': p.id,
           'name': p.name,
@@ -230,4 +231,23 @@ class MockDb {
       'timeline': timeline,
     });
   }
+
+  /// Freely licensed photos from Wikimedia Commons (960px thumbnails), one
+  /// per category. Authors and licences are credited in the README.
+  static const _wikimedia =
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb';
+  static const _categoryImages = {
+    'Cleaning':
+        '$_wikimedia/6/6e/Panasonic_MCE8013_vacuum_cleaner_close.jpg/960px-Panasonic_MCE8013_vacuum_cleaner_close.jpg',
+    'Plumbing':
+        '$_wikimedia/1/1e/Straight_Pipe_Wrench_3C.jpg/960px-Straight_Pipe_Wrench_3C.jpg',
+    'Electrical':
+        '$_wikimedia/7/79/ELEC_Practical_Bays_Level_2_Wiring_Hands_On_Wolverhampton.jpg/960px-ELEC_Practical_Bays_Level_2_Wiring_Hands_On_Wolverhampton.jpg',
+    'Beauty':
+        '$_wikimedia/2/2f/Nail_technician_applies_a_nail_design_at_a_manicure_table_during_a_salon_appointment.jpg/960px-Nail_technician_applies_a_nail_design_at_a_manicure_table_during_a_salon_appointment.jpg',
+    'Gardening':
+        '$_wikimedia/3/3d/Man_mowing_lawn_in_a_lush_garden.jpg/960px-Man_mowing_lawn_in_a_lush_garden.jpg',
+    'Moving':
+        '$_wikimedia/8/81/Open_Cardboard_Moving_Box_%2832067347137%29.jpg/960px-Open_Cardboard_Moving_Box_%2832067347137%29.jpg',
+  };
 }
