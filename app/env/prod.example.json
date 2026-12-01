@@ -1,0 +1,5 @@
+{
+  "ENV_NAME": "prod",
+  "API_BASE_URL": "https://api.example.com",
+  "WS_URL": "wss://api.example.com/ws/bookings"
+}
