@@ -1,8 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
 import '../env/app_env.dart';
 import '../logging/app_logger.dart';
+import '../network/auth_interceptor.dart';
+import '../network/dio_client.dart';
+import '../network/logging_interceptor.dart';
 import '../router/app_router.dart';
+import '../storage/token_store.dart';
 
 /// Service locator. Used ONLY at the composition root (here, `main`, and
 /// where routes build their cubits). Classes receive dependencies through
@@ -20,5 +25,26 @@ Future<void> configureDependencies(AppEnv env) async {
   getIt
     ..registerSingleton<AppEnv>(env)
     ..registerSingleton<AppLogger>(AppLogger())
-    ..registerLazySingleton<AppRouter>(AppRouter.new);
+    ..registerLazySingleton<AppRouter>(AppRouter.new)
+    // Swapped for the Keychain-backed store in step 5.
+    ..registerLazySingleton<TokenStore>(InMemoryTokenStore.new)
+    ..registerLazySingleton<LoggingInterceptor>(
+      () => LoggingInterceptor(getIt()),
+    )
+    ..registerLazySingleton<AuthInterceptor>(
+      () => AuthInterceptor(
+        tokenStore: getIt(),
+        // No auth interceptor on this one: used for refresh + retry.
+        plainDio: buildDio(env, interceptors: [getIt<LoggingInterceptor>()]),
+        logger: getIt(),
+      ),
+    )
+    // The app's main HTTP client. Order matters: logging first (see
+    // LoggingInterceptor), then auth.
+    ..registerLazySingleton<Dio>(
+      () => buildDio(
+        env,
+        interceptors: [getIt<LoggingInterceptor>(), getIt<AuthInterceptor>()],
+      ),
+    );
 }
