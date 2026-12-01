@@ -2,6 +2,7 @@
 
 Source: "Mobile Developer (Swift + Flutter) – Technical Assessment", Fourteen Zones Technology PL.
 **Deadline: Dec 3, 2026, 1:00 PM (target submit 12:00 PM).**
+Expected effort per brief: **6–8 hours** (48h window). Target level: ~2–3 yrs (≥1 yr Swift, ≥1 yr Flutter).
 Final note from the brief: *code quality, problem-solving and understanding matter more than feature count. You must be able to explain every line.*
 
 ## Scoring (100 + 5 bonus)
@@ -68,6 +69,8 @@ Final note from the brief: *code quality, problem-solving and understanding matt
 
 Mock must return 400, 401, 404, 409, 500 and simulate a WS status change. App must switch to a real base URL via config.
 
+> §1 of the brief: *"There is no backend to build. Write a mock API layer that follows the contract… It can be an in-app fake repository with simulated latency and errors, a local JSON server, or Mockoon."* §9 budgets **1 hour** for architecture + models + mock (REST + WS). → The mock is support code, not graded: keep it minimal.
+
 ## 4. Native Swift (ios/Runner or local plugin, typed channels, async/await)
 1. [ ] Keychain: save/read/delete JWT, `kSecClassGenericPassword`
 2. [ ] Core Location: when-in-use permission, current location (MethodChannel), stream (EventChannel), denied/restricted handled, stop updates when map closes
@@ -105,5 +108,9 @@ Mock must return 400, 401, 404, 409, 500 and simulate a WS status change. App mu
 - [ ] Screenshots / ≤3 min recording: iPhone + iPad, map, live status change, push tap
 - [ ] Mock credentials + how to switch mock/real
 
+## 12. Demo video (strongly recommended)
+Show the app running · main features and key user flows · error, edge and empty states · brief walk-through of code structure, architecture and key decisions · challenges faced and how they were solved.
+
 ## 11. Interview topics to prepare
 State mgmt at 30+ screens · channel/platform-view errors, threading, main actor · Keychain accessibility + reinstall · background location & battery · APNs vs FCM, NSE, Universal Links vs URL schemes · Instruments leaks/battery, Flutter rebuilds · 409 double booking, WS reconnection · App Store path (certs, profiles, TestFlight, privacy manifest).
+May be asked to make a **small live change** (e.g. add a filter or a new channel method).
