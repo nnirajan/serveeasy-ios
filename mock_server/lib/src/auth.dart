@@ -31,6 +31,8 @@ class Auth {
       ..post('/auth/register', _register)
       ..post('/auth/login', _login)
       ..post('/auth/refresh', _refresh)
+      // Our extension (not in the brief's contract): revoke the session.
+      ..post('/auth/logout', _logout)
       // Demo helper: make every access token invalid right now, so the next
       // app request gets a 401 and the refresh flow can be shown on video.
       ..post('/admin/expire-tokens', (Request _) {
@@ -124,6 +126,21 @@ class Auth {
     // doesn't reveal which emails are registered.
     if (user == null) return errorResponse(401, 'Invalid email or password.');
     return jsonResponse(_issueTokens(user));
+  }
+
+  /// Revokes the refresh token from the body and the access token from the
+  /// Authorization header (if any). Always 204, even for unknown tokens:
+  /// logging out twice is fine, and the response reveals nothing.
+  Future<Response> _logout(Request request) async {
+    final body = await readJsonObject(request);
+    final refreshToken = body?['refresh_token'];
+    if (refreshToken is String) _refreshTokens.remove(refreshToken);
+
+    final header = request.headers['authorization'];
+    if (header != null && header.startsWith('Bearer ')) {
+      _accessTokens.remove(header.substring('Bearer '.length));
+    }
+    return Response(204);
   }
 
   Future<Response> _refresh(Request request) async {
