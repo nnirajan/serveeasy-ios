@@ -11,6 +11,11 @@ import '../../features/auth/presentation/register/register_page.dart';
 import '../../features/auth/presentation/session/session_cubit.dart';
 import '../../features/auth/presentation/splash/splash_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/services/domain/entities/service.dart';
+import '../../features/services/presentation/detail/service_detail_cubit.dart';
+import '../../features/services/presentation/detail/service_detail_page.dart';
+import '../../features/services/presentation/list/services_cubit.dart';
+import '../../features/services/presentation/list/services_page.dart';
 import '../di/injector.dart';
 import 'app_shell.dart';
 import 'placeholder_page.dart';
@@ -28,6 +33,7 @@ class AppRouter {
     : _session = session,
       _sessionChanges = _StreamListenable(session.stream) {
     router = GoRouter(
+      navigatorKey: _rootNavigatorKey,
       initialLocation: Routes.splash,
       routes: _routes,
       redirect: _redirect,
@@ -97,6 +103,11 @@ class AppRouter {
     router.dispose();
   }
 
+  /// The top-level Navigator, ABOVE the tab shell. Detail routes use it as
+  /// their `parentNavigatorKey`, so they're pushed over the tab bar (like
+  /// UIKit's `hidesBottomBarWhenPushed`) instead of inside the tab.
+  static final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
   static final List<RouteBase> _routes = [
     GoRoute(
       path: Routes.splash,
@@ -127,20 +138,26 @@ class AppRouter {
           routes: [
             GoRoute(
               path: Routes.services,
-              builder: (context, state) => PlaceholderPage(
-                title: 'Services',
-                actions: [
-                  (
-                    label: 'Open service 1',
-                    onPressed: () => context.go(Routes.serviceDetail('1')),
-                  ),
-                ],
+              // `..load()`: start loading as soon as the cubit is created.
+              builder: (context, state) => BlocProvider(
+                create: (_) => getIt<ServicesCubit>()..load(),
+                child: const ServicesPage(),
               ),
               routes: [
                 GoRoute(
                   path: ':id',
-                  builder: (context, state) => PlaceholderPage(
-                    title: 'Service ${state.pathParameters['id']}',
+                  // Full screen over the tab bar (see _rootNavigatorKey).
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (context, state) => BlocProvider(
+                    create: (_) => ServiceDetailCubit(
+                      repository: getIt(),
+                      serviceId: state.pathParameters['id']!,
+                      // From the list: shown instantly. Deep link: null.
+                      initial: state.extra is Service
+                          ? state.extra! as Service
+                          : null,
+                    )..load(),
+                    child: const ServiceDetailPage(),
                   ),
                 ),
               ],
@@ -165,6 +182,8 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: ':id',
+                  // Full screen over the tab bar (see _rootNavigatorKey).
+                  parentNavigatorKey: _rootNavigatorKey,
                   builder: (context, state) => PlaceholderPage(
                     title: 'Booking ${state.pathParameters['id']}',
                   ),

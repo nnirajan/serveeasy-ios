@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app.dart';
+import 'src/core/connectivity/connectivity_cubit.dart';
 import 'src/core/di/injector.dart';
 import 'src/core/env/app_env.dart';
 import 'src/core/logging/app_bloc_observer.dart';
@@ -32,11 +33,14 @@ Future<void> bootstrap(AppEnv env) async {
   // Check the Keychain for a saved session while the splash is showing; the
   // router redirects as soon as the result is emitted.
   unawaited(getIt<SessionCubit>().restore());
+  // Start watching the network path (and probing the server when offline).
+  unawaited(getIt<ConnectivityCubit>().start());
 
   runApp(
     ServeEasyApp(
       router: getIt<AppRouter>().router,
       session: getIt<SessionCubit>(),
+      connectivity: getIt<ConnectivityCubit>(),
     ),
   );
 }

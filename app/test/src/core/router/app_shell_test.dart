@@ -1,10 +1,19 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:serveeasy/src/app.dart';
+import 'package:serveeasy/src/core/connectivity/connectivity_cubit.dart';
+import 'package:serveeasy/src/core/di/injector.dart';
+import 'package:serveeasy/src/core/errors/result.dart';
 import 'package:serveeasy/src/core/router/app_router.dart';
 import 'package:serveeasy/src/features/auth/domain/entities/user.dart';
 import 'package:serveeasy/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:serveeasy/src/features/auth/presentation/session/session_cubit.dart';
+import 'package:serveeasy/src/features/services/domain/entities/service.dart';
+import 'package:serveeasy/src/features/services/domain/entities/service_provider.dart';
+import 'package:serveeasy/src/features/services/domain/repositories/services_repository.dart';
+import 'package:serveeasy/src/features/services/presentation/list/services_cubit.dart';
+import 'package:serveeasy/src/features/services/presentation/widgets/service_card.dart';
 
 /// Minimal stand-in: these tests only need a signed-in session.
 class _FakeAuthRepository implements AuthRepository {
@@ -17,6 +26,39 @@ class _FakeAuthRepository implements AuthRepository {
 
 const _user = User(id: '1', name: 'Test', email: 't@test.dev');
 
+const _service = Service(
+  id: 'svc_1',
+  name: 'Deep house clean',
+  description: 'desc',
+  category: 'Cleaning',
+  priceCents: 18950,
+  duration: Duration(minutes: 240),
+  isActive: true,
+  provider: ServiceProvider(
+    id: 'prv_1',
+    name: 'Sparkle Cleaning Co',
+    address: '1 George St',
+    latitude: -33.86,
+    longitude: 151.2,
+  ),
+);
+
+/// Returns one page with one service; no network, no cache.
+class _FakeServicesRepository implements ServicesRepository {
+  @override
+  ServicesPage? cachedPage(ServicesQuery query, {required int page}) => null;
+
+  @override
+  Future<Result<ServicesPage>> fetchPage(
+    ServicesQuery query, {
+    required int page,
+  }) async =>
+      const Ok(ServicesPage(items: [_service], page: 1, hasMore: false));
+
+  @override
+  Future<Result<Service>> getService(String id) async => const Ok(_service);
+}
+
 void main() {
   Future<void> pumpApp(WidgetTester tester, Size size) async {
     tester.view
@@ -28,8 +70,25 @@ void main() {
     final appRouter = AppRouter(session: session);
     addTearDown(appRouter.dispose);
     addTearDown(session.close);
+    // Never started → no platform calls; stays "online".
+    final connectivity = ConnectivityCubit(
+      connectivity: Connectivity(),
+      pingServer: () async => true,
+    );
+    addTearDown(connectivity.close);
+    // The Services tab builds its cubit from DI: register a fake-backed one.
+    getIt
+      ..registerSingleton<ServicesRepository>(_FakeServicesRepository())
+      ..registerFactory<ServicesCubit>(
+        () => ServicesCubit(repository: getIt(), connectivity: connectivity),
+      );
+    addTearDown(getIt.reset);
     await tester.pumpWidget(
-      ServeEasyApp(router: appRouter.router, session: session),
+      ServeEasyApp(
+        router: appRouter.router,
+        session: session,
+        connectivity: connectivity,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -41,7 +100,7 @@ void main() {
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.text('Services — coming soon'), findsOneWidget);
+    expect(find.byType(ServiceCard), findsOneWidget);
 
     await tester.tap(find.text('Bookings'));
     await tester.pumpAndSettle();
@@ -56,20 +115,21 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
-  testWidgets('tab keeps its pushed page when switching away and back', (
+  testWidgets('detail page covers the tab bar; back brings it back', (
     tester,
   ) async {
     await pumpApp(tester, const Size(390, 844));
 
-    await tester.tap(find.text('Open service 1'));
+    await tester.tap(find.byType(ServiceCard));
     await tester.pumpAndSettle();
-    expect(find.text('Service 1 — coming soon'), findsOneWidget);
+    expect(find.text('Book this service'), findsOneWidget);
+    // Pushed on the root navigator, over the shell (hidesBottomBarWhenPushed).
+    expect(find.byType(NavigationBar), findsNothing);
 
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Services'));
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Service 1 — coming soon'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(ServiceCard), findsOneWidget);
   });
 }

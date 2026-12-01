@@ -16,7 +16,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 - [x] **6. Auth flow** (1.75h) — splash/session check, login, register, logout (widget test → step 13)
 
 ### Dec 2
-- [ ] **7. Services** (2.5h) — first: shared `LoadStatus` + reusable `LoadingView`/`EmptyView`/`ErrorView(onRetry)`/`OfflineBanner` (decision 39); list (infinite scroll, pull-to-refresh, search debounce, category + price filter), detail, Hive cache, connectivity + offline banner
+- [~] **7. Services** (2.5h) — DONE: state views, connectivity (connectivity_plus + interceptor + /health probe) + offline banner, mappers (cents/Duration), Hive cache in Library/Caches, offline-first repository, ServicesCubit (paging, debounce search, filters, refresh, auto-refresh online, stale-response guard), list page, filter sheet, detail (cubit+page, `extra` handoff, cache fallback). REMAINING: logout clears Hive cache (`ServicesCache.clear()` from AuthRepositoryImpl.logout via a cache-clearing hook); then tick step 7
 - [ ] **8. Bookings** (2h) — create (date → slots → notes → confirm, 409), my bookings tabs, detail timeline, cancel + confirm (widget test → step 13)
 - [ ] **9. Realtime** (1h) — WS client, backoff + jitter, repo stream → list/detail cubits, refetch on reconnect
 - [ ] **10. Swift Location + MapKit** (2.5h) — ⚠ new Pigeon files need `swiftOptions: SwiftOptions(includeErrorClass: false)` (PigeonError already generated in KeychainApi.g.swift); add new Swift files to Runner target (classic pbxproj) — Pigeon + EventChannel location, permission states, stop on dispose; MKMapView platform view, pins, tap → Flutter; sort by distance
@@ -29,6 +29,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
   - [ ] KeychainTokenStore (cache, single JSON item, PlatformException → KeychainException) with a fake KeychainHostApi (step 5)
   - [ ] (bonus) Swift Testing: KeychainStoreImpl save/read/update/delete, KeychainReinstallGuard with a test UserDefaults suite
   - [ ] auth: AuthRepositoryImpl (login/register/restore/logout), SessionCubit (restore, expiry, reasons), LoginCubit/RegisterCubit, Validators, router redirect table (step 6)
+  - [ ] services: mappers (cents/Duration), ServicesRepositoryImpl (cache-first, cache fallback), ServicesCubit (debounce, paging, stale guard, refresh), ConnectivityCubit (path + probe) (step 7)
   - [ ] repository tests with fake API (steps 6–8)
   - [ ] cubit tests incl. cancel rules (`bloc_test`)
   - [ ] widget: login validation · booking list loading/empty/error/data

@@ -1,14 +1,23 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hive_ce/hive_ce.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../features/auth/data/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/login/login_cubit.dart';
 import '../../features/auth/presentation/register/register_cubit.dart';
 import '../../features/auth/presentation/session/session_cubit.dart';
+import '../../features/services/data/services_cache.dart';
+import '../../features/services/data/services_repository_impl.dart';
+import '../../features/services/domain/repositories/services_repository.dart';
+import '../../features/services/presentation/list/services_cubit.dart';
+import '../connectivity/connectivity_cubit.dart';
 import '../env/app_env.dart';
 import '../logging/app_logger.dart';
 import '../network/auth_interceptor.dart';
+import '../network/connectivity_interceptor.dart';
 import '../network/dio_client.dart';
 import '../network/logging_interceptor.dart';
 import '../platform/pigeon/keychain_api.g.dart';
@@ -29,14 +38,43 @@ final GetIt getIt = GetIt.instance;
 /// - `registerFactory` (later, for cubits): a fresh instance each time, so
 ///   screen state never leaks between visits.
 Future<void> configureDependencies(AppEnv env) async {
+  // Local cache (Hive). Opened BEFORE the first frame so screens can show
+  // cached data instantly. Stored under Library/Caches: re-downloadable
+  // data, not backed up to iCloud (Apple's storage guidelines); if iOS
+  // purges it, we simply refetch.
+  final cacheDir = await getApplicationCacheDirectory();
+  Hive.init(cacheDir.path);
+  final servicesBox = await Hive.openBox<String>(ServicesCache.boxName);
+
   getIt
     ..registerSingleton<AppEnv>(env)
+    ..registerSingleton<ServicesCache>(ServicesCache(servicesBox))
     ..registerSingleton<AppLogger>(AppLogger())
     ..registerLazySingleton<AppRouter>(() => AppRouter(session: getIt()))
     // Native modules (Pigeon-generated Dart side).
     ..registerLazySingleton<KeychainHostApi>(KeychainHostApi.new)
     // Tokens live in the iOS Keychain via our Swift module.
     ..registerLazySingleton<TokenStore>(() => KeychainTokenStore(getIt()))
+    // Online/offline state. Its ping uses its own bare Dio (no interceptors,
+    // short timeout) so probing can't feed back into the interceptor below.
+    ..registerLazySingleton<ConnectivityCubit>(() {
+      final pingDio = buildDio(env)
+        ..options.connectTimeout = const Duration(seconds: 3);
+      return ConnectivityCubit(
+        connectivity: Connectivity(),
+        pingServer: () async {
+          try {
+            await pingDio.get<void>('/health');
+            return true;
+          } on DioException {
+            return false;
+          }
+        },
+      );
+    })
+    ..registerLazySingleton<ConnectivityInterceptor>(
+      () => ConnectivityInterceptor(getIt()),
+    )
     ..registerLazySingleton<LoggingInterceptor>(
       () => LoggingInterceptor(getIt()),
     )
@@ -44,16 +82,26 @@ Future<void> configureDependencies(AppEnv env) async {
       () => AuthInterceptor(
         tokenStore: getIt(),
         // No auth interceptor on this one: used for refresh + retry.
-        plainDio: buildDio(env, interceptors: [getIt<LoggingInterceptor>()]),
+        plainDio: buildDio(
+          env,
+          interceptors: [
+            getIt<ConnectivityInterceptor>(),
+            getIt<LoggingInterceptor>(),
+          ],
+        ),
         logger: getIt(),
       ),
     )
-    // The app's main HTTP client. Order matters: logging first (see
-    // LoggingInterceptor), then auth.
+    // The app's main HTTP client. Order matters: connectivity + logging
+    // observe first (they see every 401), then auth handles it.
     ..registerLazySingleton<Dio>(
       () => buildDio(
         env,
-        interceptors: [getIt<LoggingInterceptor>(), getIt<AuthInterceptor>()],
+        interceptors: [
+          getIt<ConnectivityInterceptor>(),
+          getIt<LoggingInterceptor>(),
+          getIt<AuthInterceptor>(),
+        ],
       ),
     )
     // Features
@@ -66,6 +114,10 @@ Future<void> configureDependencies(AppEnv env) async {
         sessionExpired: getIt<AuthInterceptor>().sessionExpired,
       ),
     )
+    ..registerLazySingleton<ServicesRepository>(
+      () =>
+          ServicesRepositoryImpl(dio: getIt(), cache: getIt(), logger: getIt()),
+    )
     // App-wide state (one instance, provided at the root; the router reads
     // it too). Screen cubits will use registerFactory instead.
     ..registerLazySingleton<SessionCubit>(
@@ -76,5 +128,8 @@ Future<void> configureDependencies(AppEnv env) async {
     )
     // Screen cubits: a fresh instance per visit (no stale form state).
     ..registerFactory<LoginCubit>(() => LoginCubit(getIt()))
-    ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt()));
+    ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt()))
+    ..registerFactory<ServicesCubit>(
+      () => ServicesCubit(repository: getIt(), connectivity: getIt()),
+    );
 }

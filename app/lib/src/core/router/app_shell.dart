@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
+import '../widgets/offline_banner.dart';
 
 /// Bottom-level navigation for the signed-in app.
 ///
@@ -62,14 +63,28 @@ class AppShell extends StatelessWidget {
               ),
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: navigationShell),
+            // iPad: banner at the bottom of the content area.
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: navigationShell),
+                  const OfflineBanner(),
+                ],
+              ),
+            ),
           ],
         ),
       );
     }
 
     return Scaffold(
-      body: navigationShell,
+      // iPhone: banner just above the tab bar.
+      body: Column(
+        children: [
+          Expanded(child: navigationShell),
+          const OfflineBanner(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _onSelect,
