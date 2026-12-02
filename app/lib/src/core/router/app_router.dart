@@ -10,8 +10,11 @@ import '../../features/auth/presentation/register/register_cubit.dart';
 import '../../features/auth/presentation/register/register_page.dart';
 import '../../features/auth/presentation/session/session_cubit.dart';
 import '../../features/auth/presentation/splash/splash_page.dart';
+import '../../features/bookings/domain/entities/booking.dart';
 import '../../features/bookings/presentation/create/create_booking_cubit.dart';
 import '../../features/bookings/presentation/create/create_booking_page.dart';
+import '../../features/bookings/presentation/detail/booking_detail_cubit.dart';
+import '../../features/bookings/presentation/detail/booking_detail_page.dart';
 import '../../features/bookings/presentation/list/bookings_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/services/domain/entities/service.dart';
@@ -208,8 +211,17 @@ class AppRouter {
                   path: ':id',
                   // Full screen over the tab bar (see _rootNavigatorKey).
                   parentNavigatorKey: _rootNavigatorKey,
-                  builder: (context, state) => PlaceholderPage(
-                    title: 'Booking ${state.pathParameters['id']}',
+                  builder: (context, state) => BlocProvider(
+                    create: (_) => BookingDetailCubit(
+                      repository: getIt(),
+                      bookingId: state.pathParameters['id']!,
+                      // From the list / create flow: shown instantly.
+                      // Deep link or push tap: null → loads.
+                      initial: state.extra is Booking
+                          ? state.extra! as Booking
+                          : null,
+                    )..load(),
+                    child: const BookingDetailPage(),
                   ),
                 ),
               ],
