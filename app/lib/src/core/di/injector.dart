@@ -9,6 +9,10 @@ import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/login/login_cubit.dart';
 import '../../features/auth/presentation/register/register_cubit.dart';
 import '../../features/auth/presentation/session/session_cubit.dart';
+import '../../features/bookings/data/bookings_cache.dart';
+import '../../features/bookings/data/bookings_repository_impl.dart';
+import '../../features/bookings/domain/repositories/bookings_repository.dart';
+import '../../features/bookings/presentation/list/bookings_cubit.dart';
 import '../../features/services/data/services_cache.dart';
 import '../../features/services/data/services_repository_impl.dart';
 import '../../features/services/domain/repositories/services_repository.dart';
@@ -45,10 +49,12 @@ Future<void> configureDependencies(AppEnv env) async {
   final cacheDir = await getApplicationCacheDirectory();
   Hive.init(cacheDir.path);
   final servicesBox = await Hive.openBox<String>(ServicesCache.boxName);
+  final bookingsBox = await Hive.openBox<String>(BookingsCache.boxName);
 
   getIt
     ..registerSingleton<AppEnv>(env)
     ..registerSingleton<ServicesCache>(ServicesCache(servicesBox))
+    ..registerSingleton<BookingsCache>(BookingsCache(bookingsBox))
     ..registerSingleton<AppLogger>(AppLogger())
     ..registerLazySingleton<AppRouter>(() => AppRouter(session: getIt()))
     // Native modules (Pigeon-generated Dart side).
@@ -112,12 +118,16 @@ Future<void> configureDependencies(AppEnv env) async {
         keychain: getIt(),
         logger: getIt(),
         sessionExpired: getIt<AuthInterceptor>().sessionExpired,
-        caches: [getIt<ServicesCache>()],
+        caches: [getIt<ServicesCache>(), getIt<BookingsCache>()],
       ),
     )
     ..registerLazySingleton<ServicesRepository>(
       () =>
           ServicesRepositoryImpl(dio: getIt(), cache: getIt(), logger: getIt()),
+    )
+    ..registerLazySingleton<BookingsRepository>(
+      () =>
+          BookingsRepositoryImpl(dio: getIt(), cache: getIt(), logger: getIt()),
     )
     // App-wide state (one instance, provided at the root; the router reads
     // it too). Screen cubits will use registerFactory instead.
@@ -132,5 +142,11 @@ Future<void> configureDependencies(AppEnv env) async {
     ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt()))
     ..registerFactory<ServicesCubit>(
       () => ServicesCubit(repository: getIt(), connectivity: getIt()),
+    )
+    // One per "My bookings" tab: the tab is passed in at creation,
+    // getIt<BookingsCubit>(param1: BookingsTab.upcoming).
+    ..registerFactoryParam<BookingsCubit, BookingsTab, void>(
+      (tab, _) =>
+          BookingsCubit(repository: getIt(), tab: tab, connectivity: getIt()),
     );
 }

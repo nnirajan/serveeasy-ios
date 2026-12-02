@@ -9,6 +9,9 @@ import 'package:serveeasy/src/core/router/app_router.dart';
 import 'package:serveeasy/src/features/auth/domain/entities/user.dart';
 import 'package:serveeasy/src/features/auth/domain/repositories/auth_repository.dart';
 import 'package:serveeasy/src/features/auth/presentation/session/session_cubit.dart';
+import 'package:serveeasy/src/features/bookings/domain/entities/booking.dart';
+import 'package:serveeasy/src/features/bookings/domain/repositories/bookings_repository.dart';
+import 'package:serveeasy/src/features/bookings/presentation/list/bookings_cubit.dart';
 import 'package:serveeasy/src/features/services/domain/entities/service.dart';
 import 'package:serveeasy/src/features/services/domain/entities/service_provider.dart';
 import 'package:serveeasy/src/features/services/domain/repositories/services_repository.dart';
@@ -59,6 +62,24 @@ class _FakeServicesRepository implements ServicesRepository {
   Future<Result<Service>> getService(String id) async => const Ok(_service);
 }
 
+/// Every tab is empty; only the list calls are used by these tests.
+class _FakeBookingsRepository implements BookingsRepository {
+  @override
+  Stream<Booking> get changes => const Stream.empty();
+
+  @override
+  BookingsPage? cachedPage(BookingsTab tab, {required int page}) => null;
+
+  @override
+  Future<Result<BookingsPage>> fetchPage(
+    BookingsTab tab, {
+    required int page,
+  }) async => const Ok(BookingsPage(items: [], page: 1, hasMore: false));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   Future<void> pumpApp(WidgetTester tester, Size size) async {
     tester.view
@@ -81,6 +102,14 @@ void main() {
       ..registerSingleton<ServicesRepository>(_FakeServicesRepository())
       ..registerFactory<ServicesCubit>(
         () => ServicesCubit(repository: getIt(), connectivity: connectivity),
+      )
+      ..registerSingleton<BookingsRepository>(_FakeBookingsRepository())
+      ..registerFactoryParam<BookingsCubit, BookingsTab, void>(
+        (tab, _) => BookingsCubit(
+          repository: getIt(),
+          tab: tab,
+          connectivity: connectivity,
+        ),
       );
     addTearDown(getIt.reset);
     await tester.pumpWidget(
@@ -105,7 +134,7 @@ void main() {
     await tester.tap(find.text('Bookings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('My bookings — coming soon'), findsOneWidget);
+    expect(find.text('No upcoming bookings'), findsOneWidget);
   });
 
   testWidgets('iPad width shows a navigation rail', (tester) async {

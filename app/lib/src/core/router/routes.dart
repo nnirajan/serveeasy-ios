@@ -17,5 +17,6 @@ abstract final class Routes {
   // Children. Relative segments are used in the route table; these helpers
   // build full locations for `context.go(...)`.
   static String serviceDetail(String id) => '$services/$id';
+  static String createBooking(String serviceId) => '$services/$serviceId/book';
   static String bookingDetail(String id) => '$bookings/$id';
 }

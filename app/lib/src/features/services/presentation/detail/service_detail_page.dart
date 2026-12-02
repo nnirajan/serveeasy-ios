@@ -1,9 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/connectivity/connectivity_cubit.dart';
 import '../../../../core/formatting/formatters.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/state_views.dart';
@@ -183,14 +185,10 @@ class _BookingBar extends StatelessWidget {
                 FilledButton(
                   onPressed: reason != null
                       ? null
-                      : () {
-                          // TEMPORARY until the booking flow (step 8).
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Booking flow comes in step 8.'),
-                            ),
-                          );
-                        },
+                      : () => context.push(
+                          Routes.createBooking(service.id),
+                          extra: service,
+                        ),
                   child: const Text('Book this service'),
                 ),
                 if (reason != null)

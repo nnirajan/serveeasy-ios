@@ -10,6 +10,9 @@ import '../../features/auth/presentation/register/register_cubit.dart';
 import '../../features/auth/presentation/register/register_page.dart';
 import '../../features/auth/presentation/session/session_cubit.dart';
 import '../../features/auth/presentation/splash/splash_page.dart';
+import '../../features/bookings/presentation/create/create_booking_cubit.dart';
+import '../../features/bookings/presentation/create/create_booking_page.dart';
+import '../../features/bookings/presentation/list/bookings_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/services/domain/entities/service.dart';
 import '../../features/services/presentation/detail/service_detail_cubit.dart';
@@ -159,6 +162,28 @@ class AppRouter {
                     )..load(),
                     child: const ServiceDetailPage(),
                   ),
+                  routes: [
+                    GoRoute(
+                      // /services/:id/book — over the tab bar, like detail.
+                      path: 'book',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      // Needs the Service from the detail screen (`extra`).
+                      // Without it (deep link / restored URL) → the detail.
+                      redirect: (context, state) => state.extra is Service
+                          ? null
+                          : Routes.serviceDetail(state.pathParameters['id']!),
+                      builder: (context, state) {
+                        final service = state.extra! as Service;
+                        return BlocProvider(
+                          create: (_) => CreateBookingCubit(
+                            repository: getIt(),
+                            serviceId: service.id,
+                          )..loadSlots(),
+                          child: CreateBookingPage(service: service),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -177,8 +202,7 @@ class AppRouter {
           routes: [
             GoRoute(
               path: Routes.bookings,
-              builder: (context, state) =>
-                  const PlaceholderPage(title: 'My bookings'),
+              builder: (context, state) => const BookingsPage(),
               routes: [
                 GoRoute(
                   path: ':id',

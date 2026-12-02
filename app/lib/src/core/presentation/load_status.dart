@@ -11,4 +11,8 @@ enum LoadStatus {
   failure;
 
   bool get isLoading => this == LoadStatus.loading;
+
+  /// The request has an answer (either way).
+  bool get isFinished =>
+      this == LoadStatus.success || this == LoadStatus.failure;
 }
