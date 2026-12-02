@@ -19,6 +19,7 @@ import '../../features/services/domain/repositories/services_repository.dart';
 import '../../features/services/presentation/list/services_cubit.dart';
 import '../connectivity/connectivity_cubit.dart';
 import '../env/app_env.dart';
+import '../location/location_service.dart';
 import '../logging/app_logger.dart';
 import '../network/auth_interceptor.dart';
 import '../network/connectivity_interceptor.dart';
@@ -60,6 +61,8 @@ Future<void> configureDependencies(AppEnv env) async {
     ..registerLazySingleton<AppRouter>(() => AppRouter(session: getIt()))
     // Native modules (Pigeon-generated Dart side).
     ..registerLazySingleton<KeychainHostApi>(KeychainHostApi.new)
+    // User location via our Swift Core Location module.
+    ..registerLazySingleton<LocationService>(NativeLocationService.new)
     // Tokens live in the iOS Keychain via our Swift module.
     ..registerLazySingleton<TokenStore>(() => KeychainTokenStore(getIt()))
     // Online/offline state. Its ping uses its own bare Dio (no interceptors,

@@ -5,6 +5,8 @@ import Foundation
 /// native module, so the Dart side can map them in one place.
 enum NativeErrorCode {
 	static let keychainError = "KEYCHAIN_ERROR"
-	// Added with their modules: PERMISSION_DENIED, PERMISSION_RESTRICTED,
-	// LOCATION_UNAVAILABLE (step 10), PUSH_* (step 11).
+	static let permissionDenied = "PERMISSION_DENIED"
+	static let permissionRestricted = "PERMISSION_RESTRICTED"
+	static let locationUnavailable = "LOCATION_UNAVAILABLE"
+	// Added with its module: PUSH_* (step 11).
 }

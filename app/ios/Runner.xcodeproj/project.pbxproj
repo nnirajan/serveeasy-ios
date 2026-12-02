@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		08F3F0976D89D8E3EDFEC32F /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31F7E0391C9DE5AC966759E8 /* LocationManager.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -15,10 +16,12 @@
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7A519FBC849DDB5984698B34 /* KeychainHostApiImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9940DE859162C5CD61D37F7E /* KeychainHostApiImpl.swift */; };
+		878AB004A43F4C7F114BF721 /* LocationApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC242CE42B329869F75FEE1 /* LocationApi.g.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		AC6BF9F564F628358756DDB7 /* KeychainReinstallGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A97E56354927C9D8E05721CE /* KeychainReinstallGuard.swift */; };
+		DCF248D084EB336E9601FB0A /* LocationHostApiImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616D6BCF0D24EF80EDA13A23 /* LocationHostApiImpl.swift */; };
 		F4C3E001B7A20B837092D476 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F21585CBE371AF03D2029D1 /* KeychainStore.swift */; };
 		F5C55D752A2415E6B3E5065E /* KeychainApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93090888BC672CD0C3318611 /* KeychainApi.g.swift */; };
 /* End PBXBuildFile section */
@@ -49,9 +52,11 @@
 /* Begin PBXFileReference section */
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		31F7E0391C9DE5AC966759E8 /* LocationManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocationManager.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		616D6BCF0D24EF80EDA13A23 /* LocationHostApiImpl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocationHostApiImpl.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -68,6 +73,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9940DE859162C5CD61D37F7E /* KeychainHostApiImpl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainHostApiImpl.swift; sourceTree = "<group>"; };
 		A97E56354927C9D8E05721CE /* KeychainReinstallGuard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainReinstallGuard.swift; sourceTree = "<group>"; };
+		CFC242CE42B329869F75FEE1 /* LocationApi.g.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocationApi.g.swift; sourceTree = "<group>"; };
 		EDD82FEDBF82C89AF64573D9 /* NativeErrorCode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeErrorCode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -83,6 +89,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		25AC7B4198863E5A2D512A47 /* Location */ = {
+			isa = PBXGroup;
+			children = (
+				31F7E0391C9DE5AC966759E8 /* LocationManager.swift */,
+				616D6BCF0D24EF80EDA13A23 /* LocationHostApiImpl.swift */,
+			);
+			name = Location;
+			path = Location;
+			sourceTree = "<group>";
+		};
 		27838341E2B7AFDB39B506B5 /* Keychain */ = {
 			isa = PBXGroup;
 			children = (
@@ -115,6 +131,7 @@
 			isa = PBXGroup;
 			children = (
 				93090888BC672CD0C3318611 /* KeychainApi.g.swift */,
+				CFC242CE42B329869F75FEE1 /* LocationApi.g.swift */,
 			);
 			name = Pigeon;
 			path = Pigeon;
@@ -166,6 +183,7 @@
 				82335C13733FCF881D9EDE38 /* Pigeon */,
 				27838341E2B7AFDB39B506B5 /* Keychain */,
 				41BED095C5913FF668A2FACC /* Shared */,
+				25AC7B4198863E5A2D512A47 /* Location */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -331,6 +349,9 @@
 				7A519FBC849DDB5984698B34 /* KeychainHostApiImpl.swift in Sources */,
 				533691322244977ED899B03C /* NativeErrorCode.swift in Sources */,
 				AC6BF9F564F628358756DDB7 /* KeychainReinstallGuard.swift in Sources */,
+				08F3F0976D89D8E3EDFEC32F /* LocationManager.swift in Sources */,
+				878AB004A43F4C7F114BF721 /* LocationApi.g.swift in Sources */,
+				DCF248D084EB336E9601FB0A /* LocationHostApiImpl.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
