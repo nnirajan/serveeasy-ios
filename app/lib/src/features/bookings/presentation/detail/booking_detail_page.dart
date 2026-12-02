@@ -15,7 +15,12 @@ import 'booking_detail_cubit.dart';
 
 /// Booking detail: summary, status timeline, Cancel. Cubit from the route.
 class BookingDetailPage extends StatelessWidget {
-  const BookingDetailPage({super.key});
+  const BookingDetailPage({this.onClose, super.key});
+
+  /// Set when shown in the iPad split pane: there is nothing to pop back
+  /// to there, so the bar shows a close (✕) button instead of a back arrow.
+  /// null on the full-screen route (iPhone), which keeps its back arrow.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +35,17 @@ class BookingDetailPage extends StatelessWidget {
       builder: (context, state) {
         final booking = state.booking;
         return Scaffold(
-          appBar: AppBar(title: const Text('Booking')),
+          appBar: AppBar(
+            title: const Text('Booking'),
+            actions: [
+              if (onClose != null)
+                IconButton(
+                  tooltip: 'Close booking',
+                  onPressed: onClose,
+                  icon: const Icon(Icons.close),
+                ),
+            ],
+          ),
           body: Column(
             children: [
               const OfflineBanner(),

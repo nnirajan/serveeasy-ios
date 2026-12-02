@@ -12,6 +12,8 @@ import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/booking.dart';
 import '../../domain/repositories/bookings_repository.dart';
+import '../detail/booking_detail_cubit.dart';
+import '../detail/booking_detail_page.dart';
 import '../widgets/booking_status_chip.dart';
 import 'bookings_cubit.dart';
 
@@ -55,6 +57,11 @@ class _BookingsPageState extends State<BookingsPage>
   void _onTabChanged() {
     final selected = BookingsTab.values[_tabs.index];
     if (selected != widget.tab) context.go(Routes.bookingsTab(selected.name));
+    // iPad: the pane must belong to the list on screen, so a booking from
+    // the previous tab doesn't linger next to another tab's list.
+    if (_selected != null && !selected.contains(_selected!.status)) {
+      setState(() => _selected = null);
+    }
   }
 
   /// The URL changed (e.g. the booking flow opened `?tab=upcoming`) →
@@ -74,8 +81,76 @@ class _BookingsPageState extends State<BookingsPage>
     super.dispose();
   }
 
+  /// iPad (screen ≥ 700 pt, the same rule as the navigation rail): list and
+  /// detail side by side, like UISplitViewController. Updated on every
+  /// layout, so rotating or resizing (Split View / Slide Over) switches
+  /// mode live.
+  bool _isWide = false;
+
+  /// The booking shown in the detail pane (wide only).
+  Booking? _selected;
+
+  /// A booking was tapped. Wide → show it in the pane. Narrow → push the
+  /// full-screen detail over the tab bar (DECISIONS #48).
+  void _open(Booking booking) {
+    if (_isWide) {
+      setState(() => _selected = booking);
+    } else {
+      // `extra`: the detail shows this copy instantly, then refreshes.
+      context.push(Routes.bookingDetail(booking.id), extra: booking);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Screen width, not this page's: the rail already takes ~80 pt, and
+        // iPad mini portrait (744 pt) must still split.
+        _isWide = Breakpoints.isWide(MediaQuery.sizeOf(context).width);
+        if (!_isWide) return _list();
+        return Row(
+          children: [
+            // List ~45% (340–440 pt: wide enough for the three tab
+            // labels at default text size), detail gets the rest.
+            SizedBox(
+              width: (constraints.maxWidth * 0.45).clamp(340, 440),
+              child: _list(),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: _detailPane()),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _detailPane() {
+    final selected = _selected;
+    if (selected == null) {
+      return const Scaffold(
+        body: EmptyView(
+          title: 'Select a booking',
+          message: 'Its details and status timeline appear here.',
+          icon: Icons.event_note_outlined,
+        ),
+      );
+    }
+    // `key`: a different booking → a fresh cubit (and fresh load), not the
+    // previous booking's state. Same cubit + page as the full-screen route.
+    return BlocProvider(
+      key: ValueKey(selected.id),
+      create: (_) => BookingDetailCubit(
+        repository: getIt(),
+        bookingId: selected.id,
+        initial: selected,
+      )..load(),
+      // ✕ empties the pane back to "Select a booking".
+      child: BookingDetailPage(onClose: () => setState(() => _selected = null)),
+    );
+  }
+
+  Widget _list() {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My bookings'),
@@ -98,7 +173,11 @@ class _BookingsPageState extends State<BookingsPage>
                   // One cubit per tab, created when the tab is first shown.
                   BlocProvider(
                     create: (_) => getIt<BookingsCubit>(param1: tab)..load(),
-                    child: _TabList(tab: tab),
+                    child: _TabList(
+                      tab: tab,
+                      selectedId: _isWide ? _selected?.id : null,
+                      onOpen: _open,
+                    ),
                   ),
               ],
             ),
@@ -111,9 +190,15 @@ class _BookingsPageState extends State<BookingsPage>
 
 /// One tab's list with all its states.
 class _TabList extends StatefulWidget {
-  const _TabList({required this.tab});
+  const _TabList({required this.tab, required this.onOpen, this.selectedId});
 
   final BookingsTab tab;
+
+  /// The page decides: push (iPhone) or show in the pane (iPad).
+  final ValueChanged<Booking> onOpen;
+
+  /// Highlighted row while its detail is in the pane (iPad).
+  final String? selectedId;
 
   @override
   State<_TabList> createState() => _TabListState();
@@ -151,11 +236,6 @@ class _TabListState extends State<_TabList>
       context.read<BookingsCubit>().loadMore();
     }
   }
-
-  /// `extra`: the detail shows this copy instantly, then refreshes. No
-  /// refresh needed on return: a cancel there arrives via `changes`.
-  void _open(Booking booking) =>
-      context.push(Routes.bookingDetail(booking.id), extra: booking);
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +292,8 @@ class _TabListState extends State<_TabList>
               final booking = state.items[index - 1];
               return _BookingCard(
                 booking: booking,
-                onTap: () => _open(booking),
+                selected: booking.id == widget.selectedId,
+                onTap: () => widget.onOpen(booking),
               );
             },
           ),
@@ -281,10 +362,17 @@ class _Empty extends StatelessWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.booking, required this.onTap});
+  const _BookingCard({
+    required this.booking,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final Booking booking;
   final VoidCallback onTap;
+
+  /// Shown in the iPad detail pane → tinted, and announced by VoiceOver.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +383,7 @@ class _BookingCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
+      color: selected ? theme.colorScheme.secondaryContainer : null,
       child: InkWell(
         onTap: onTap,
         child: Padding(
