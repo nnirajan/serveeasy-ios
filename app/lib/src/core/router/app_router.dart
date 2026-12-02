@@ -73,6 +73,10 @@ class AppRouter {
   /// The originally requested page is kept in `?from=` so that a deep link
   /// opened while signed out (or during splash) still lands after login.
   String? _redirect(BuildContext context, GoRouterState state) {
+    // Custom-scheme deep link → app path first; the next pass applies the
+    // session rules below to it like any other page.
+    if (appPathFromDeepLink(state.uri) case final path?) return path;
+
     final location = state.matchedLocation;
     final onAuthPage = _authPages.contains(location);
     final onSplash = location == Routes.splash;
@@ -98,6 +102,23 @@ class AppRouter {
         return null;
     }
   }
+
+  /// `serveeasy://bookings/42` → `/bookings/42`.
+  ///
+  /// In a custom-scheme URL the first segment is the URI *host*
+  /// (`bookings`), and go_router matches only the path (`/42`), so it
+  /// would show "not found". Moving the host back into the path makes the
+  /// link map 1:1 onto our routes. Public (and static) for unit tests.
+  static String? appPathFromDeepLink(Uri uri) {
+    if (uri.scheme != deepLinkScheme || uri.host.isEmpty) return null;
+    return Uri(
+      path: '/${uri.host}${uri.path}',
+      query: uri.hasQuery ? uri.query : null,
+    ).toString();
+  }
+
+  /// Registered in Info.plist (`CFBundleURLSchemes`).
+  static const deepLinkScheme = 'serveeasy';
 
   static String? _fromParam(GoRouterState state) {
     final from = state.uri.queryParameters['from'];
