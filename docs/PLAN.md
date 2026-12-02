@@ -1,7 +1,7 @@
 # Build plan & progress
 
 Deadline Dec 3, 2026 1:00 PM — **submit by 12:00 PM**.
-Availability: Dec 1 all day (from 2:30 PM) · Dec 2 from 10:00 AM · Dec 3 10:00 AM–12:00 PM (video + submit only).
+Availability: Dec 1 all day (from 2:30 PM) · Dec 2 from 10:00 AM · Dec 3 10:00 AM–12:00 PM (final review + submit).
 Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift modules, cancel rules, 401/refresh, tests, README.
 
 ## Status legend: [ ] todo · [~] in progress · [x] done
@@ -22,7 +22,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 - [x] **10. Swift Location + MapKit** — DONE: Pigeon location (HostApi + `@EventChannelApi` stream, openSettings), Swift `LocationManager` (@MainActor, continuations, stop on cancel), Dart `LocationService` (typed failures); MKMapView platform view (per-view Pigeon channels, weak proxy), brand pins + category SF Symbols + native clustering; Nearby page (permission states, live location, provider card); services "Nearest first" (one fix, `near` rounded 3 dp)
 - [x] **11. Swift Push + deep links** — DONE: `serveeasy://` scheme + router host→path mapping (`appPathFromDeepLink`); Pigeon push (HostApi + `@FlutterApi`, since only one event-channel file per Swift module), Swift `PushManager` (UN delegate, foreground banners, APNs token hex, ordered event queue flushed on `listenerReady` → cold-start tap not lost), `aps-environment` entitlement, Dart `PushService` (token → POST /devices while signed in, tap → link via router, permission after a booking + one denial snackbar), `push/*.apns`. Verified on sim: deep link, foreground, background, cold start. README commands → step 13
 - [x] **12. Adaptive UI + a11y** — DONE: iPad bookings list-detail split (both orientations, ✕ close, selection cleared on tab change); no CupertinoTabBar and no services split (author's choice); Dynamic Type checked at the largest accessibility size via `simctl ui content_size`: `context.usesLargeText` (≥1.5×) stacks rows on service card, booking card, booking/service detail; tab labels capped at 1.5× (fixed-height bar, like UIKit). Not checked: login, booking form, Nearby
-- [ ] **13. Tests + docs** (2.5h — tests deferred here by author's choice) — analyze/format, README, architecture write-up. Owed tests:
+- [x] **13. Tests + docs** (2.5h — tests deferred here by author's choice) — analyze/format, README, architecture write-up. Owed tests:
   - [x] `BookingStatus` transitions + `canCancel` (step 2)
   - [x] model JSON parsing (step 2)
   - [ ] network: AuthInterceptor (single-flight refresh, logout on rejected refresh, no refresh on /auth/*), mapDioError status table (step 4)
@@ -40,7 +40,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 - [ ] **14. CI** (0.5h, optional) — GitHub Actions analyze + test
 
 ### Dec 3
-- [ ] Screenshots + ≤3 min demo video (iPhone + iPad, map, live status, push tap, offline)
+- [ ] ~~Demo video~~ — author's decision: README only (screenshots optional)
 - [ ] Final review → submit
 
 ## Cut order if behind

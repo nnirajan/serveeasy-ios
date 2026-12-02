@@ -1,17 +1,11 @@
-# serveeasy
+# ServeEasy — Flutter app
 
-ServeEasy - customer booking app (iOS)
+See the [main README](../README.md) for setup, running on iPhone and iPad
+simulators, the native modules, the mock server, tests and architecture.
 
-## Getting Started
+Quick start (with the mock server running):
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+fvm flutter pub get
+fvm flutter run -d "iPhone 17" --dart-define-from-file=env/mock.json
+```
