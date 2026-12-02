@@ -23,8 +23,8 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 - [x] **11. Swift Push + deep links** — DONE: `serveeasy://` scheme + router host→path mapping (`appPathFromDeepLink`); Pigeon push (HostApi + `@FlutterApi`, since only one event-channel file per Swift module), Swift `PushManager` (UN delegate, foreground banners, APNs token hex, ordered event queue flushed on `listenerReady` → cold-start tap not lost), `aps-environment` entitlement, Dart `PushService` (token → POST /devices while signed in, tap → link via router, permission after a booking + one denial snackbar), `push/*.apns`. Verified on sim: deep link, foreground, background, cold start. README commands → step 13
 - [x] **12. Adaptive UI + a11y** — DONE: iPad bookings list-detail split (both orientations, ✕ close, selection cleared on tab change); no CupertinoTabBar and no services split (author's choice); Dynamic Type checked at the largest accessibility size via `simctl ui content_size`: `context.usesLargeText` (≥1.5×) stacks rows on service card, booking card, booking/service detail; tab labels capped at 1.5× (fixed-height bar, like UIKit). Not checked: login, booking form, Nearby
 - [ ] **13. Tests + docs** (2.5h — tests deferred here by author's choice) — analyze/format, README, architecture write-up. Owed tests:
-  - [ ] `BookingStatus` transitions + `canCancel` (step 2)
-  - [ ] model JSON parsing (step 2)
+  - [x] `BookingStatus` transitions + `canCancel` (step 2)
+  - [x] model JSON parsing (step 2)
   - [ ] network: AuthInterceptor (single-flight refresh, logout on rejected refresh, no refresh on /auth/*), mapDioError status table (step 4)
   - [ ] KeychainTokenStore (cache, single JSON item, PlatformException → KeychainException) with a fake KeychainHostApi (step 5)
   - [ ] (bonus) Swift Testing: KeychainStoreImpl save/read/update/delete, KeychainReinstallGuard with a test UserDefaults suite
@@ -34,9 +34,9 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
   - [ ] realtime: RealtimeSocket (backoff ceiling, stop during connect, bad JSON) with a fake connector + seeded Random; repository `_onSocketMessage` (apply / stale / gap → refetch) (step 9)
   - [ ] location/nearby: NativeLocationService code mapping (fake host api), NearbyCubit (denied → still loads, reload only after 1 km, cancels watch on close), ServicesCubit sort-by-distance (keeps `near` on search/filter) (step 10)
   - [ ] push/deeplink: `AppRouter.appPathFromDeepLink` table, PushService (token only while signed in + re-sent on login, opened → openLink, askIfNeeded returns null when already decided) (step 11)
-  - [ ] repository tests with fake API (steps 6–8)
-  - [ ] cubit tests incl. cancel rules (`bloc_test`)
-  - [ ] widget: login validation · booking list loading/empty/error/data
+  - [x] repository tests with fake API (steps 6–8) — bookings repository (fake Dio adapter + real Hive)
+  - [x] cubit tests incl. cancel rules (`bloc_test`)
+  - [x] widget: login validation · booking list loading/empty/error/data
 - [ ] **14. CI** (0.5h, optional) — GitHub Actions analyze + test
 
 ### Dec 3
