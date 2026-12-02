@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import '../errors/app_failure.dart';
@@ -63,12 +65,19 @@ class NativeLocationService implements LocationService {
   Future<LocationAccess> requestAccess() async =>
       _access(await _api.requestPermission());
 
+  /// Safety net: whatever happens natively, the caller (a spinner) gets an
+  /// answer. A first fix normally takes 1–5 s.
+  static const currentLocationTimeout = Duration(seconds: 15);
+
   @override
   Future<Result<GeoPoint>> currentLocation() async {
     try {
-      return Ok(_point(await _api.currentLocation()));
+      final fix = await _api.currentLocation().timeout(currentLocationTimeout);
+      return Ok(_point(fix));
     } on PlatformException catch (error) {
       return Err(_failure(error));
+    } on TimeoutException {
+      return const Err(LocationUnavailableFailure());
     }
   }
 

@@ -61,6 +61,8 @@ protocol LocationManager: AnyObject {
 @MainActor
 final class LocationManagerImpl: NSObject, LocationManager {
 	// MARK: - Properties
+	/// How old a cached fix may be and still count as "current" (seconds).
+	private static let maxCachedAge: TimeInterval = 60
 	private let manager = CLLocationManager()
 	private var authorizationWaiters: [CheckedContinuation<LocationAuthorization, Never>] = []
 	private var locationWaiters: [CheckedContinuation<CLLocation, Error>] = []
@@ -100,6 +102,14 @@ final class LocationManagerImpl: NSObject, LocationManager {
 
 	func currentLocation() async throws -> CLLocation {
 		try ensureAuthorized()
+		// A fix from the last minute answers immediately (Apple's advice).
+		// It's also REQUIRED while live updates run (e.g. the Nearby map is
+		// open in another tab): Core Location then ignores requestLocation()
+		// ("ongoing location"), and with the 50 m distance filter a user who
+		// isn't moving gets no new update — the caller would wait forever.
+		if let last = manager.location, -last.timestamp.timeIntervalSinceNow < Self.maxCachedAge {
+			return last
+		}
 		return try await withCheckedThrowingContinuation { continuation in
 			locationWaiters.append(continuation)
 			// One fix, then Core Location stops by itself. Answers in a few
