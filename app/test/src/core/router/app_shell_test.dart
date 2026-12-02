@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:serveeasy/src/app.dart';
 import 'package:serveeasy/src/core/connectivity/connectivity_cubit.dart';
 import 'package:serveeasy/src/core/di/injector.dart';
+import 'package:serveeasy/src/core/errors/app_failure.dart';
 import 'package:serveeasy/src/core/errors/result.dart';
+import 'package:serveeasy/src/core/location/location_service.dart';
 import 'package:serveeasy/src/core/router/app_router.dart';
 import 'package:serveeasy/src/features/auth/domain/entities/user.dart';
 import 'package:serveeasy/src/features/auth/domain/repositories/auth_repository.dart';
@@ -45,6 +47,25 @@ const _service = Service(
     longitude: 151.2,
   ),
 );
+
+/// Location is never used by these tests; denied keeps it inert.
+class _FakeLocationService implements LocationService {
+  @override
+  Future<LocationAccess> access() async => LocationAccess.denied;
+
+  @override
+  Future<LocationAccess> requestAccess() async => LocationAccess.denied;
+
+  @override
+  Future<Result<GeoPoint>> currentLocation() async =>
+      const Err(PermissionFailure('denied'));
+
+  @override
+  Future<void> openSettings() async {}
+
+  @override
+  Stream<GeoPoint> watch() => const Stream.empty();
+}
 
 /// Returns one page with one service; no network, no cache.
 class _FakeServicesRepository implements ServicesRepository {
@@ -109,7 +130,11 @@ void main() {
     getIt
       ..registerSingleton<ServicesRepository>(_FakeServicesRepository())
       ..registerFactory<ServicesCubit>(
-        () => ServicesCubit(repository: getIt(), connectivity: connectivity),
+        () => ServicesCubit(
+          repository: getIt(),
+          location: _FakeLocationService(),
+          connectivity: connectivity,
+        ),
       )
       ..registerSingleton<BookingsRepository>(_FakeBookingsRepository())
       ..registerFactoryParam<BookingsCubit, BookingsTab, void>(

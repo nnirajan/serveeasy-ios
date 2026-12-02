@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/connectivity/connectivity_cubit.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/errors/result.dart';
+import '../../../../core/location/location_service.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../domain/entities/service.dart';
 import '../../domain/repositories/services_repository.dart';
@@ -25,6 +26,8 @@ class ServicesState extends Equatable {
     this.loadMoreFailed = false,
     this.failure,
     this.savedAt,
+    this.isLocating = false,
+    this.locationFailure,
   });
 
   final ServicesQuery query;
@@ -46,6 +49,16 @@ class ServicesState extends Equatable {
 
   bool get isShowingCache => savedAt != null;
 
+  /// "Nearest first" is on (the query carries the user's position).
+  bool get sortsByDistance => query.near != null;
+
+  /// Getting a position for "Nearest first" (spinner on the chip).
+  final bool isLocating;
+
+  /// Why "Nearest first" couldn't turn on. One-off: the page shows it as a
+  /// snackbar, then the next attempt clears it.
+  final AppFailure? locationFailure;
+
   ServicesState copyWith({
     ServicesQuery? query,
     List<Service>? items,
@@ -58,6 +71,8 @@ class ServicesState extends Equatable {
     // copyWith(failure: () => null).
     AppFailure? Function()? failure,
     DateTime? Function()? savedAt,
+    bool? isLocating,
+    AppFailure? Function()? locationFailure,
   }) => ServicesState(
     query: query ?? this.query,
     items: items ?? this.items,
@@ -68,6 +83,10 @@ class ServicesState extends Equatable {
     loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
     failure: failure != null ? failure() : this.failure,
     savedAt: savedAt != null ? savedAt() : this.savedAt,
+    isLocating: isLocating ?? this.isLocating,
+    locationFailure: locationFailure != null
+        ? locationFailure()
+        : this.locationFailure,
   );
 
   @override
@@ -81,6 +100,8 @@ class ServicesState extends Equatable {
     loadMoreFailed,
     failure,
     savedAt,
+    isLocating,
+    locationFailure,
   ];
 }
 
@@ -92,6 +113,7 @@ class ServicesState extends Equatable {
 class ServicesCubit extends Cubit<ServicesState> {
   ServicesCubit({
     required this._repository,
+    required this._location,
     required ConnectivityCubit connectivity,
     this.searchDebounce = const Duration(milliseconds: 400),
   }) : super(const ServicesState()) {
@@ -104,6 +126,7 @@ class ServicesCubit extends Cubit<ServicesState> {
   }
 
   final ServicesRepository _repository;
+  final LocationService _location;
   final Duration searchDebounce;
   late final StreamSubscription<bool> _connectivitySubscription;
   Timer? _searchTimer;
@@ -127,6 +150,7 @@ class ServicesCubit extends Cubit<ServicesState> {
         category: state.query.category,
         minPriceCents: state.query.minPriceCents,
         maxPriceCents: state.query.maxPriceCents,
+        near: state.query.near, // keep "Nearest first" while searching
       );
       if (query != state.query) unawaited(_loadFirstPage(query));
     });
@@ -143,11 +167,73 @@ class ServicesCubit extends Cubit<ServicesState> {
       category: category,
       minPriceCents: minPriceCents,
       maxPriceCents: maxPriceCents,
+      near: state.query.near, // sorting isn't a filter: clearing keeps it
     );
     if (query != state.query) unawaited(_loadFirstPage(query));
   }
 
   void clearFilters() => applyFilters();
+
+  /// "Nearest first" chip. On: ask for location if never asked, take ONE
+  /// fix (no live tracking for a list), reload sorted by distance.
+  /// Off: reload in the server's default order.
+  Future<void> setSortByDistance({required bool enabled}) async {
+    if (!enabled) {
+      await _loadFirstPage(_queryNear(null));
+      return;
+    }
+    if (state.isLocating) return;
+    emit(state.copyWith(isLocating: true, locationFailure: () => null));
+
+    var access = await _location.access();
+    if (access == LocationAccess.notDetermined) {
+      access = await _location.requestAccess();
+    }
+    if (isClosed) return;
+    if (!access.isGranted) {
+      emit(
+        state.copyWith(
+          isLocating: false,
+          locationFailure: () => _accessFailure(access),
+        ),
+      );
+      return;
+    }
+
+    final result = await _location.currentLocation();
+    if (isClosed) return;
+    switch (result) {
+      case Ok(:final value):
+        emit(state.copyWith(isLocating: false));
+        await _loadFirstPage(_queryNear(value));
+      case Err(:final failure):
+        emit(state.copyWith(isLocating: false, locationFailure: () => failure));
+    }
+  }
+
+  /// Snackbar action when location is denied.
+  Future<void> openLocationSettings() => _location.openSettings();
+
+  ServicesQuery _queryNear(GeoPoint? near) => ServicesQuery(
+    search: state.query.search,
+    category: state.query.category,
+    minPriceCents: state.query.minPriceCents,
+    maxPriceCents: state.query.maxPriceCents,
+    near: near,
+  );
+
+  static AppFailure _accessFailure(LocationAccess access) => switch (access) {
+    LocationAccess.restricted => const PermissionFailure(
+      'Location access is restricted on this device.',
+      isRestricted: true,
+    ),
+    LocationAccess.servicesDisabled => const PermissionFailure(
+      'Location Services are off. Turn them on to sort by distance.',
+    ),
+    _ => const PermissionFailure(
+      'Allow location for ServeEasy in Settings to sort by distance.',
+    ),
+  };
 
   /// Infinite scroll: the list is near its end.
   Future<void> loadMore() async {

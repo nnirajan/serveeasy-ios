@@ -105,6 +105,7 @@ class _ServicesPageState extends State<ServicesPage> {
               onClear: _clearSearch,
             ),
           ),
+          const _SortRow(),
           Expanded(
             child: BlocConsumer<ServicesCubit, ServicesState>(
               // Errors while items are already shown → snackbar. Offline is
@@ -266,5 +267,71 @@ class _Footer extends StatelessWidget {
       );
     }
     return const SizedBox.shrink();
+  }
+}
+
+/// "Nearest first" chip. Shows a spinner while getting a position, and a
+/// snackbar (with "Settings" when that can help) if location isn't allowed.
+class _SortRow extends StatelessWidget {
+  const _SortRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<ServicesCubit>();
+    return BlocConsumer<ServicesCubit, ServicesState>(
+      listenWhen: (previous, current) =>
+          current.locationFailure != previous.locationFailure &&
+          current.locationFailure != null,
+      listener: (context, state) {
+        final failure = state.locationFailure!;
+        // Restricted (parental controls / MDM): Settings can't fix it.
+        final canFixInSettings =
+            failure is PermissionFailure && !failure.isRestricted;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(failure.message),
+              action: canFixInSettings
+                  ? SnackBarAction(
+                      label: 'Settings',
+                      onPressed: cubit.openLocationSettings,
+                    )
+                  : null,
+            ),
+          );
+      },
+      // Rebuild only for what the chip shows, not on every list change.
+      buildWhen: (previous, current) =>
+          previous.sortsByDistance != current.sortsByDistance ||
+          previous.isLocating != current.isLocating,
+      builder: (context, state) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          0,
+          AppSpacing.m,
+          AppSpacing.s,
+        ),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilterChip(
+            label: const Text('Nearest first'),
+            avatar: state.isLocating
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.near_me_outlined, size: 18),
+            showCheckmark: false,
+            selected: state.sortsByDistance,
+            tooltip: 'Sort services by distance from you',
+            // Disabled while locating, so taps can't stack up.
+            onSelected: state.isLocating
+                ? null
+                : (selected) => cubit.setSortByDistance(enabled: selected),
+          ),
+        ),
+      ),
+    );
   }
 }

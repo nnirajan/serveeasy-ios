@@ -173,7 +173,11 @@ Future<void> configureDependencies(AppEnv env) async {
     ..registerFactory<LoginCubit>(() => LoginCubit(getIt()))
     ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt()))
     ..registerFactory<ServicesCubit>(
-      () => ServicesCubit(repository: getIt(), connectivity: getIt()),
+      () => ServicesCubit(
+        repository: getIt(),
+        location: getIt(),
+        connectivity: getIt(),
+      ),
     )
     ..registerFactory<NearbyCubit>(
       () => NearbyCubit(location: getIt(), services: getIt()),
