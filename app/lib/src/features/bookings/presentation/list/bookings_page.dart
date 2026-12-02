@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/injector.dart';
 import '../../../../core/formatting/formatters.dart';
+import '../../../../core/presentation/text_scale.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/message_banner.dart';
@@ -156,9 +157,21 @@ class _BookingsPageState extends State<BookingsPage>
         title: const Text('My bookings'),
         bottom: TabBar(
           controller: _tabs,
+          // Large text: labels keep their full width and the bar scrolls,
+          // instead of three clipped labels ("Upco", "Com", "Canc").
+          isScrollable: context.usesLargeText,
+          tabAlignment: context.usesLargeText ? TabAlignment.start : null,
           tabs: [
             for (final tab in BookingsTab.values)
-              Tab(text: BookingsPage._title(tab)),
+              Tab(
+                // The bar is a fixed 46 pt tall. Like iOS's own tab and
+                // navigation bars, its labels are capped (here at 1.5×) so
+                // they never get clipped; all content text scales fully.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: Text(BookingsPage._title(tab)),
+                ),
+              ),
           ],
         ),
       ),
@@ -379,6 +392,14 @@ class _BookingCard extends StatelessWidget {
     final theme = Theme.of(context);
     // UTC in the domain → device time for display.
     final when = DateFormat.MMMEd().add_jm().format(booking.startsAt.toLocal());
+    // Accessibility text sizes: chip under the title, price on its own
+    // line, so no text is squeezed into a narrow column.
+    final isLargeText = context.usesLargeText;
+    final title = Text(booking.serviceName, style: theme.textTheme.titleMedium);
+    final price = Text(
+      Formatters.price(booking.priceCents),
+      style: theme.textTheme.titleSmall,
+    );
 
     return Card(
       margin: EdgeInsets.zero,
@@ -391,19 +412,19 @@ class _BookingCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      booking.serviceName,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s),
-                  BookingStatusChip(booking.status),
-                ],
-              ),
+              if (isLargeText) ...[
+                title,
+                const SizedBox(height: AppSpacing.xs),
+                BookingStatusChip(booking.status),
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: title),
+                    const SizedBox(width: AppSpacing.s),
+                    BookingStatusChip(booking.status),
+                  ],
+                ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 booking.providerName,
@@ -417,12 +438,13 @@ class _BookingCard extends StatelessWidget {
                   const Icon(Icons.schedule, size: 18),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(child: Text(when)),
-                  Text(
-                    Formatters.price(booking.priceCents),
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  if (!isLargeText) price,
                 ],
               ),
+              if (isLargeText) ...[
+                const SizedBox(height: AppSpacing.xs),
+                price,
+              ],
             ],
           ),
         ),

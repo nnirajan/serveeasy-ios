@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/connectivity/connectivity_cubit.dart';
 import '../../../../core/formatting/formatters.dart';
 import '../../../../core/presentation/load_status.dart';
+import '../../../../core/presentation/text_scale.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/message_banner.dart';
 import '../../../../core/widgets/offline_banner.dart';
@@ -104,19 +105,29 @@ class _Content extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.m),
               ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      booking.serviceName,
-                      style: theme.textTheme.headlineSmall,
+              // Large text: chip under the title (see TextScaleX).
+              if (context.usesLargeText) ...[
+                Text(booking.serviceName, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: AppSpacing.xs),
+                // The column stretches children; keep the chip its own size.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: BookingStatusChip(booking.status),
+                ),
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        booking.serviceName,
+                        style: theme.textTheme.headlineSmall,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.s),
-                  BookingStatusChip(booking.status),
-                ],
-              ),
+                    const SizedBox(width: AppSpacing.s),
+                    BookingStatusChip(booking.status),
+                  ],
+                ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 booking.providerName,

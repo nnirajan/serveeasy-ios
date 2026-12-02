@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/connectivity/connectivity_cubit.dart';
 import '../../../../core/formatting/formatters.dart';
+import '../../../../core/presentation/text_scale.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/offline_banner.dart';
@@ -54,6 +55,14 @@ class _Content extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final title = Semantics(
+      header: true,
+      child: Text(service.name, style: theme.textTheme.headlineSmall),
+    );
+    final price = Text(
+      Formatters.price(service.priceCents),
+      style: theme.textTheme.titleLarge?.copyWith(color: colors.primary),
+    );
 
     return Stack(
       children: [
@@ -67,27 +76,21 @@ class _Content extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: AppSpacing.m,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.m,
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            service.name,
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        Formatters.price(service.priceCents),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: colors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
+                  // Large text: price under the title (see TextScaleX).
+                  // Two plain layouts, not one Flex: a flex child inside a
+                  // vertical scroll view has no finite height to fill.
+                  if (context.usesLargeText) ...[
+                    title,
+                    price,
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.m,
+                      children: [
+                        Expanded(child: title),
+                        price,
+                      ],
+                    ),
                   Wrap(
                     spacing: AppSpacing.s,
                     runSpacing: AppSpacing.s,

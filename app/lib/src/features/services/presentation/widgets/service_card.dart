@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/formatting/formatters.dart';
+import '../../../../core/presentation/text_scale.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/service.dart';
 
@@ -26,6 +27,53 @@ class ServiceCard extends StatelessWidget {
       if (service.distanceKm != null) Formatters.distance(service.distanceKm!),
     ].join(' · ');
 
+    // Accessibility text sizes: a three-column row would leave the title a
+    // few letters wide, so the card stacks instead.
+    final isLargeText = context.usesLargeText;
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.xs,
+      children: [
+        Text(
+          service.name,
+          style: theme.textTheme.titleMedium,
+          maxLines: isLargeText ? 3 : 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          service.provider.name,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+          maxLines: isLargeText ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          meta,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    final price = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: AppSpacing.xs,
+      children: [
+        Text(
+          Formatters.price(service.priceCents),
+          style: theme.textTheme.titleMedium?.copyWith(color: colors.primary),
+        ),
+        if (unavailable)
+          Text(
+            'Unavailable',
+            style: theme.textTheme.labelSmall?.copyWith(color: colors.error),
+          ),
+      ],
+    );
+
     return Semantics(
       // One clear VoiceOver sentence instead of many fragments.
       label:
@@ -43,59 +91,32 @@ class ServiceCard extends StatelessWidget {
             opacity: unavailable ? 0.55 : 1,
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.m),
-              child: Row(
-                spacing: AppSpacing.m,
-                children: [
-                  _Thumbnail(url: service.imageUrl, size: _imageSize),
-                  Expanded(
-                    child: Column(
+              child: isLargeText
+                  // Accessibility sizes: stack, so the text gets the full
+                  // width instead of a sliver between image and price.
+                  ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: AppSpacing.xs,
+                      spacing: AppSpacing.s,
                       children: [
-                        Text(
-                          service.name,
-                          style: theme.textTheme.titleMedium,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Thumbnail(url: service.imageUrl, size: _imageSize),
+                            const Spacer(),
+                            price,
+                          ],
                         ),
-                        Text(
-                          service.provider.name,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          meta,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
+                        details,
+                      ],
+                    )
+                  : Row(
+                      spacing: AppSpacing.m,
+                      children: [
+                        _Thumbnail(url: service.imageUrl, size: _imageSize),
+                        Expanded(child: details),
+                        price,
                       ],
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    spacing: AppSpacing.xs,
-                    children: [
-                      Text(
-                        Formatters.price(service.priceCents),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: colors.primary,
-                        ),
-                      ),
-                      if (unavailable)
-                        Text(
-                          'Unavailable',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.error,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ),
         ),
