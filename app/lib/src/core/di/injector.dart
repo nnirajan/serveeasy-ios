@@ -112,6 +112,7 @@ Future<void> configureDependencies(AppEnv env) async {
         keychain: getIt(),
         logger: getIt(),
         sessionExpired: getIt<AuthInterceptor>().sessionExpired,
+        caches: [getIt<ServicesCache>()],
       ),
     )
     ..registerLazySingleton<ServicesRepository>(

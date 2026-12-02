@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:hive_ce/hive_ce.dart';
 
+import '../../../core/storage/clearable_cache.dart';
+
 /// One cached API page: the raw JSON items as the API returned them.
 typedef CachedServicesPage = ({
   List<Object?> items,
@@ -16,7 +18,7 @@ typedef CachedServicesPage = ({
 /// code generation. Keys:
 /// - `page:<query>`  → one list page for that exact query (search/filters)
 /// - `service:<id>`  → one service, so detail works offline
-class ServicesCache {
+class ServicesCache implements ClearableCache {
   ServicesCache(this._box);
 
   static const boxName = 'services_cache';
@@ -58,6 +60,7 @@ class ServicesCache {
       _decode(_box.get('service:$id'));
 
   /// Logout: remove everything.
+  @override
   Future<void> clear() => _box.clear();
 
   /// A corrupt entry (e.g. from an older app version) counts as "not cached"

@@ -7,6 +7,7 @@ import '../../../core/errors/result.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/network/dio_error_mapper.dart';
 import '../../../core/platform/pigeon/keychain_api.g.dart';
+import '../../../core/storage/clearable_cache.dart';
 import '../../../core/storage/token_store.dart';
 import '../domain/entities/user.dart';
 import '../domain/repositories/auth_repository.dart';
@@ -24,6 +25,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this._keychain,
     required this._logger,
     required this._sessionExpired,
+    required this._caches,
   });
 
   final Dio _dio;
@@ -31,6 +33,9 @@ class AuthRepositoryImpl implements AuthRepository {
   final KeychainHostApi _keychain;
   final AppLogger _logger;
   final Stream<void> _sessionExpired;
+
+  /// Every feature's local cache of user data (e.g. services, bookings).
+  final List<ClearableCache> _caches;
 
   static const _userKey = 'session_user';
 
@@ -104,7 +109,6 @@ class AuthRepositoryImpl implements AuthRepository {
 
     // Local clean-up ALWAYS runs. Each step on its own: one failing must not
     // skip the others.
-    // (Step 7 also clears the Hive cache here.)
     try {
       await _tokenStore.clear();
     } on Object catch (error) {
@@ -114,6 +118,13 @@ class AuthRepositoryImpl implements AuthRepository {
       await _keychain.delete(_userKey);
     } on Object catch (error) {
       _logger.warning('Logout: clearing user failed', error: error);
+    }
+    for (final cache in _caches) {
+      try {
+        await cache.clear();
+      } on Object catch (error) {
+        _logger.warning('Logout: clearing a cache failed', error: error);
+      }
     }
     _logger.info('Signed out');
   }
