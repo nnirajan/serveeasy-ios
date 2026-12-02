@@ -16,8 +16,18 @@ import '../widgets/booking_status_chip.dart';
 import 'bookings_cubit.dart';
 
 /// "My bookings": Upcoming / Completed / Cancelled tabs.
-class BookingsPage extends StatelessWidget {
-  const BookingsPage({super.key});
+///
+/// The selected tab lives in the URL (`/bookings?tab=cancelled`), so it is
+/// the single source of truth both ways:
+/// - URL → tab: another screen can open a specific tab (after booking:
+///   Upcoming), and so can a deep link;
+/// - tab → URL: tapping/swiping a tab updates the URL, so coming back from
+///   a detail (which returns to this URL) keeps the tab the user chose.
+class BookingsPage extends StatefulWidget {
+  const BookingsPage({required this.tab, super.key});
+
+  /// From the route's `?tab=` (Upcoming when missing or unknown).
+  final BookingsTab tab;
 
   static String _title(BookingsTab tab) => switch (tab) {
     BookingsTab.upcoming => 'Upcoming',
@@ -26,35 +36,74 @@ class BookingsPage extends StatelessWidget {
   };
 
   @override
+  State<BookingsPage> createState() => _BookingsPageState();
+}
+
+class _BookingsPageState extends State<BookingsPage>
+        // Provides the "ticker" (frame callback) that drives the tab animation.
+        with
+        SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(
+    length: BookingsTab.values.length,
+    initialIndex: widget.tab.index,
+    vsync: this,
+  )..addListener(_onTabChanged);
+
+  /// User tapped or swiped to another tab → write it into the URL.
+  /// `go` to the same route only changes the query: the page (and its tab
+  /// cubits) stay alive.
+  void _onTabChanged() {
+    final selected = BookingsTab.values[_tabs.index];
+    if (selected != widget.tab) context.go(Routes.bookingsTab(selected.name));
+  }
+
+  /// The URL changed (e.g. the booking flow opened `?tab=upcoming`) →
+  /// animate to that tab. When the change came from [_onTabChanged], the
+  /// controller is already there and nothing happens.
+  @override
+  void didUpdateWidget(BookingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_tabs.index != widget.tab.index) _tabs.animateTo(widget.tab.index);
+  }
+
+  @override
+  void dispose() {
+    _tabs
+      ..removeListener(_onTabChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: BookingsTab.values.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('My bookings'),
-          bottom: TabBar(
-            tabs: [
-              for (final tab in BookingsTab.values) Tab(text: _title(tab)),
-            ],
-          ),
-        ),
-        body: Column(
-          children: [
-            const OfflineBanner(),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  for (final tab in BookingsTab.values)
-                    // One cubit per tab, created when the tab is first shown.
-                    BlocProvider(
-                      create: (_) => getIt<BookingsCubit>(param1: tab)..load(),
-                      child: _TabList(tab: tab),
-                    ),
-                ],
-              ),
-            ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My bookings'),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: [
+            for (final tab in BookingsTab.values)
+              Tab(text: BookingsPage._title(tab)),
           ],
         ),
+      ),
+      body: Column(
+        children: [
+          const OfflineBanner(),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                for (final tab in BookingsTab.values)
+                  // One cubit per tab, created when the tab is first shown.
+                  BlocProvider(
+                    create: (_) => getIt<BookingsCubit>(param1: tab)..load(),
+                    child: _TabList(tab: tab),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

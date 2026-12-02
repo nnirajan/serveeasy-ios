@@ -19,4 +19,8 @@ abstract final class Routes {
   static String serviceDetail(String id) => '$services/$id';
   static String createBooking(String serviceId) => '$services/$serviceId/book';
   static String bookingDetail(String id) => '$bookings/$id';
+
+  /// My bookings on a given tab: `upcoming`, `completed` or `cancelled`.
+  /// (A String, not the bookings enum: core never imports features.)
+  static String bookingsTab(String tab) => '$bookings?tab=$tab';
 }

@@ -11,6 +11,8 @@ import '../../features/auth/presentation/register/register_page.dart';
 import '../../features/auth/presentation/session/session_cubit.dart';
 import '../../features/auth/presentation/splash/splash_page.dart';
 import '../../features/bookings/domain/entities/booking.dart';
+import '../../features/bookings/domain/repositories/bookings_repository.dart'
+    show BookingsTab;
 import '../../features/bookings/presentation/create/create_booking_cubit.dart';
 import '../../features/bookings/presentation/create/create_booking_page.dart';
 import '../../features/bookings/presentation/detail/booking_detail_cubit.dart';
@@ -205,7 +207,13 @@ class AppRouter {
           routes: [
             GoRoute(
               path: Routes.bookings,
-              builder: (context, state) => const BookingsPage(),
+              // `?tab=` selects the tab; missing/unknown → Upcoming.
+              builder: (context, state) => BookingsPage(
+                tab:
+                    BookingsTab.values
+                        .asNameMap()[state.uri.queryParameters['tab']] ??
+                    BookingsTab.upcoming,
+              ),
               routes: [
                 GoRoute(
                   path: ':id',
