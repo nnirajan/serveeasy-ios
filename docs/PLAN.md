@@ -18,7 +18,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
 ### Dec 2
 - [x] **7. Services** (2.5h) — DONE: state views, connectivity (connectivity_plus + interceptor + /health probe) + offline banner, mappers (cents/Duration), Hive cache in Library/Caches, offline-first repository, ServicesCubit (paging, debounce search, filters, refresh, auto-refresh online, stale-response guard), list page, filter sheet, detail (cubit+page, `extra` handoff, cache fallback). logout (and session expiry) clears every `ClearableCache` (bookings adds its cache in step 8)
 - [x] **8. Bookings** (2h) — DONE: repository (REST + Hive cache, `changes` stream that step 9's WS feeds), create flow (date strip → slots → notes → confirm, 409 reloads slots), my bookings tabs (per-tab cubit, paging, cache banner, refresh on changes), detail (timeline, cancel + confirm dialog, 409 reloads), offline blocks create/cancel (widget test → step 13)
-- [ ] **9. Realtime** (1h) — WS client, backoff + jitter, repo stream → list/detail cubits, refetch on reconnect
+- [x] **9. Realtime** (1h) — DONE: `RealtimeSocket` (core, reconnect with full-jitter backoff, ping 20 s, generation guard, token refresh via REST after a failed handshake), repository applies `{booking_id,status,updated_at}` via `applyStatusUpdate` + patches cache (refetch on gap/unknown), `resynced` → list/detail cubits refetch, `RealtimeLifecycle` (open ⇔ signed in && foreground; back online → retry now)
 - [ ] **10. Swift Location + MapKit** (2.5h) — ⚠ new Pigeon files need `swiftOptions: SwiftOptions(includeErrorClass: false)` (PigeonError already generated in KeychainApi.g.swift); add new Swift files to Runner target (classic pbxproj) — Pigeon + EventChannel location, permission states, stop on dispose; MKMapView platform view, pins, tap → Flutter; sort by distance
 - [ ] **11. Swift Push + deep links** (1.5h) — AppDelegate registration, token → `/devices`, foreground/background/cold-start, `.apns` file, `serveeasy://bookings/{id}`, permission after first booking
 - [ ] **12. Adaptive UI + a11y** (1h) — optional: iOS-style `CupertinoTabBar` (cupertino_ui) + CupertinoIcons on iPhone, keep rail on iPad (ask author); iPad split view both orientations, iPhone SE check, Dynamic Type, semantics, contrast
@@ -31,6 +31,7 @@ Rule: if a step runs >50% over estimate, simplify and move on. Never cut Swift m
   - [ ] auth: AuthRepositoryImpl (login/register/restore/logout), SessionCubit (restore, expiry, reasons), LoginCubit/RegisterCubit, Validators, router redirect table (step 6)
   - [ ] services: mappers (cents/Duration), ServicesRepositoryImpl (cache-first, cache fallback), ServicesCubit (debounce, paging, stale guard, refresh), ConnectivityCubit (path + probe) (step 7)
   - [ ] bookings: mappers (status strings, UTC), BookingsRepositoryImpl (cache fallback, `changes` on create/cancel), CreateBookingCubit (stale slots guard, 409), BookingsCubit (`_affects`), BookingDetailCubit (cancel rules, 409) (step 8)
+  - [ ] realtime: RealtimeSocket (backoff ceiling, stop during connect, bad JSON) with a fake connector + seeded Random; repository `_onSocketMessage` (apply / stale / gap → refetch) (step 9)
   - [ ] repository tests with fake API (steps 6–8)
   - [ ] cubit tests incl. cancel rules (`bloc_test`)
   - [ ] widget: login validation · booking list loading/empty/error/data

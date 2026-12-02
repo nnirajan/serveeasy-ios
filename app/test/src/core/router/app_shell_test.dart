@@ -68,6 +68,9 @@ class _FakeBookingsRepository implements BookingsRepository {
   Stream<Booking> get changes => const Stream.empty();
 
   @override
+  Stream<void> get resynced => const Stream.empty();
+
+  @override
   BookingsPage? cachedPage(BookingsTab tab, {required int page}) => null;
 
   @override

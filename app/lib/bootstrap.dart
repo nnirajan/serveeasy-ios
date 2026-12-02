@@ -10,6 +10,7 @@ import 'src/core/di/injector.dart';
 import 'src/core/env/app_env.dart';
 import 'src/core/logging/app_bloc_observer.dart';
 import 'src/core/logging/app_logger.dart';
+import 'src/core/realtime/realtime_lifecycle.dart';
 import 'src/core/router/app_router.dart';
 import 'src/features/auth/presentation/session/session_cubit.dart';
 
@@ -35,6 +36,18 @@ Future<void> bootstrap(AppEnv env) async {
   unawaited(getIt<SessionCubit>().restore());
   // Start watching the network path (and probing the server when offline).
   unawaited(getIt<ConnectivityCubit>().start());
+  // Live booking updates: socket open while signed in and in the foreground.
+  final session = getIt<SessionCubit>();
+  // Registered so it has an owner and is disposed with the container.
+  getIt.registerSingleton(
+    RealtimeLifecycle(
+      socket: getIt(),
+      initiallySignedIn: session.state is SessionAuthenticated,
+      signedIn: session.stream.map((state) => state is SessionAuthenticated),
+      online: getIt<ConnectivityCubit>().stream,
+    ),
+    dispose: (lifecycle) => lifecycle.dispose(),
+  );
 
   runApp(
     ServeEasyApp(

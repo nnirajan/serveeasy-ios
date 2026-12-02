@@ -106,10 +106,15 @@ class BookingsCubit extends Cubit<BookingsState> {
         unawaited(refresh());
       }
     });
-    // A booking changed somewhere (created / cancelled; live updates in
-    // step 9) → refresh this tab if it's affected.
+    // A booking changed somewhere (created / cancelled here, or a live
+    // status update) → refresh this tab if it's affected.
     _changesSubscription = _repository.changes.listen((booking) {
       if (_affects(booking)) unawaited(refresh());
+    });
+    // Live connection (re)opened: updates sent while it was down are lost,
+    // so refetch. Only once the tab has loaded (load() owns the first fetch).
+    _resyncSubscription = _repository.resynced.listen((_) {
+      if (state.status != LoadStatus.initial) unawaited(refresh());
     });
   }
 
@@ -117,6 +122,7 @@ class BookingsCubit extends Cubit<BookingsState> {
   final BookingsTab tab;
   late final StreamSubscription<bool> _connectivitySubscription;
   late final StreamSubscription<Booking> _changesSubscription;
+  late final StreamSubscription<void> _resyncSubscription;
 
   /// A refresh started while an older request runs makes the older answer
   /// stale; it's dropped.
@@ -201,6 +207,7 @@ class BookingsCubit extends Cubit<BookingsState> {
   @override
   Future<void> close() async {
     await _changesSubscription.cancel();
+    await _resyncSubscription.cancel();
     await _connectivitySubscription.cancel();
     return super.close();
   }

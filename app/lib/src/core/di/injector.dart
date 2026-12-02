@@ -25,6 +25,7 @@ import '../network/connectivity_interceptor.dart';
 import '../network/dio_client.dart';
 import '../network/logging_interceptor.dart';
 import '../platform/pigeon/keychain_api.g.dart';
+import '../realtime/realtime_socket.dart';
 import '../router/app_router.dart';
 import '../storage/keychain_token_store.dart';
 import '../storage/token_store.dart';
@@ -110,6 +111,29 @@ Future<void> configureDependencies(AppEnv env) async {
         ],
       ),
     )
+    // Live booking updates. The handshake needs a valid access token; after
+    // a failed attempt (maybe a 401 from an expired token) one cheap REST
+    // call goes through AuthInterceptor first, which refreshes the token.
+    ..registerLazySingleton<RealtimeSocket>(
+      () => RealtimeSocket(
+        url: env.wsUrl,
+        logger: getIt(),
+        accessToken: ({required afterFailure}) async {
+          if (afterFailure) {
+            try {
+              await getIt<Dio>().get<void>(
+                '/bookings/me',
+                queryParameters: {'size': 1},
+              );
+            } on DioException {
+              // Offline or server down: the retry backoff handles it.
+            }
+          }
+          return (await getIt<TokenStore>().read())?.accessToken;
+        },
+      ),
+      dispose: (socket) => socket.dispose(),
+    )
     // Features
     ..registerLazySingleton<AuthRepository>(
       () => AuthRepositoryImpl(
@@ -126,8 +150,12 @@ Future<void> configureDependencies(AppEnv env) async {
           ServicesRepositoryImpl(dio: getIt(), cache: getIt(), logger: getIt()),
     )
     ..registerLazySingleton<BookingsRepository>(
-      () =>
-          BookingsRepositoryImpl(dio: getIt(), cache: getIt(), logger: getIt()),
+      () => BookingsRepositoryImpl(
+        dio: getIt(),
+        cache: getIt(),
+        logger: getIt(),
+        socket: getIt(),
+      ),
     )
     // App-wide state (one instance, provided at the root; the router reads
     // it too). Screen cubits will use registerFactory instead.

@@ -51,6 +51,20 @@ BookingStatus bookingStatusFromJson(String value) => switch (value) {
   _ => throw FormatException('Unknown booking status', value),
 };
 
+/// A WebSocket message: `{booking_id, status, updated_at}`. A record, not a
+/// domain class: it only lives between the socket and the repository.
+typedef BookingStatusUpdate = ({
+  String bookingId,
+  BookingStatus status,
+  DateTime at,
+});
+
+BookingStatusUpdate bookingStatusUpdateFromJson(Map<String, Object?> json) => (
+  bookingId: json['booking_id']! as String,
+  status: bookingStatusFromJson(json['status']! as String),
+  at: _utc(json['updated_at']),
+);
+
 BookingStatusChange _statusChangeFromJson(Map<String, Object?> json) =>
     BookingStatusChange(
       status: bookingStatusFromJson(json['status']! as String),

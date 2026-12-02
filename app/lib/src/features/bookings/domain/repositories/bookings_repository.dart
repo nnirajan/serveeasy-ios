@@ -54,6 +54,10 @@ abstract interface class BookingsRepository {
   /// Broadcast: any number of listeners; events before listening are lost.
   Stream<Booking> get changes;
 
+  /// Fires after the live connection (re)opens. Changes made while it was
+  /// closed were never sent, so screens refetch what they show.
+  Stream<void> get resynced;
+
   /// The last saved copy of this tab's page, or null. Instant.
   BookingsPage? cachedPage(BookingsTab tab, {required int page});
 

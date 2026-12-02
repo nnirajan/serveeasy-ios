@@ -66,18 +66,23 @@ class BookingDetailCubit extends Cubit<BookingDetailState> {
     required this.bookingId,
     Booking? initial,
   }) : super(BookingDetailState(booking: initial)) {
-    // This booking changed elsewhere (step 9: live WebSocket status) →
+    // This booking changed elsewhere (e.g. a live WebSocket status) →
     // show the newest copy without a refetch.
     _changesSubscription = _repository.changes
         .where((booking) => booking.id == bookingId)
         .listen((booking) {
           if (booking != state.booking) emit(state.copyWith(booking: booking));
         });
+    // Live connection (re)opened: we may have missed a status change while
+    // it was down → reload in the background (the booking stays on screen,
+    // with a thin progress bar).
+    _resyncSubscription = _repository.resynced.listen((_) => unawaited(load()));
   }
 
   final BookingsRepository _repository;
   final String bookingId;
   late final StreamSubscription<Booking> _changesSubscription;
+  late final StreamSubscription<void> _resyncSubscription;
 
   /// Fresh copy from the API (the repository falls back to the cache
   /// offline). Also the Retry action.
@@ -142,6 +147,7 @@ class BookingDetailCubit extends Cubit<BookingDetailState> {
   @override
   Future<void> close() async {
     await _changesSubscription.cancel();
+    await _resyncSubscription.cancel();
     return super.close();
   }
 }

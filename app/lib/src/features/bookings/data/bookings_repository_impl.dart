@@ -7,6 +7,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/result.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/network/dio_error_mapper.dart';
+import '../../../core/realtime/realtime_socket.dart';
 import '../domain/entities/booking.dart';
 import '../domain/entities/slot.dart';
 import '../domain/repositories/bookings_repository.dart';
@@ -26,11 +27,20 @@ class BookingsRepositoryImpl implements BookingsRepository, Disposable {
     required this._dio,
     required this._cache,
     required this._logger,
-  });
+    required this._socket,
+  }) {
+    // The repository only LISTENS; who starts/stops the socket (login,
+    // logout, foreground) is decided at the app level.
+    _messagesSubscription = _socket.messages.listen(
+      (json) => unawaited(_onSocketMessage(json)),
+    );
+  }
 
   final Dio _dio;
   final BookingsCache _cache;
   final AppLogger _logger;
+  final RealtimeSocket _socket;
+  late final StreamSubscription<Map<String, Object?>> _messagesSubscription;
 
   static const pageSize = 20;
 
@@ -40,6 +50,9 @@ class BookingsRepositoryImpl implements BookingsRepository, Disposable {
 
   @override
   Stream<Booking> get changes => _changes.stream;
+
+  @override
+  Stream<void> get resynced => _socket.connected;
 
   @override
   BookingsPage? cachedPage(BookingsTab tab, {required int page}) {
@@ -136,7 +149,65 @@ class BookingsRepositoryImpl implements BookingsRepository, Disposable {
   );
 
   @override
-  FutureOr<void> onDispose() => _changes.close();
+  FutureOr<void> onDispose() async {
+    await _messagesSubscription.cancel();
+    await _changes.close();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Live updates (WebSocket)
+  // ---------------------------------------------------------------------------
+
+  /// One `{booking_id, status, updated_at}` message from the server.
+  ///
+  /// - Cached copy + valid transition → apply it locally (no request).
+  /// - Older than our copy → ignore (messages can arrive out of order).
+  /// - Not cached, or a jump the state machine doesn't allow (we missed a
+  ///   step, e.g. PENDING → IN_PROGRESS) → refetch the booking; the server
+  ///   is the authority.
+  Future<void> _onSocketMessage(Map<String, Object?> json) async {
+    final BookingStatusUpdate update;
+    try {
+      update = bookingStatusUpdateFromJson(json);
+    } on Object catch (error) {
+      _logger.warning('Ignoring malformed booking update', error: error);
+      return;
+    }
+
+    final cachedJson = _cache.readBooking(update.bookingId);
+    if (cachedJson != null) {
+      final cached = bookingFromJson(cachedJson);
+      if (!update.at.isAfter(cached.updatedAt)) return; // stale
+
+      final updated = cached.applyStatusUpdate(update.status, update.at);
+      if (updated != cached) {
+        // Patch the raw JSON the same way the server did, so the cached
+        // copy matches what GET /bookings/{id} would now return.
+        await _saveQuietly(
+          () => _cache.saveBooking({
+            ...cachedJson,
+            'status': json['status'],
+            'updated_at': json['updated_at'],
+            'timeline': [
+              ...cachedJson['timeline']! as List<Object?>,
+              {'status': json['status'], 'at': json['updated_at']},
+            ],
+          }),
+        );
+        _emit(updated);
+        return;
+      }
+    }
+
+    // getBooking also saves the fresh copy to the cache.
+    if (await getBooking(update.bookingId) case Ok(:final value)) {
+      _emit(value);
+    }
+  }
+
+  void _emit(Booking booking) {
+    if (!_changes.isClosed) _changes.add(booking);
+  }
 
   // ---------------------------------------------------------------------------
 
@@ -157,9 +228,7 @@ class BookingsRepositoryImpl implements BookingsRepository, Disposable {
   /// listener of [changes] that this booking changed.
   Future<Result<Booking>> _announce(Future<Result<Booking>> call) async {
     final result = await call;
-    if (result case Ok(:final value) when !_changes.isClosed) {
-      _changes.add(value);
-    }
+    if (result case Ok(:final value)) _emit(value);
     return result;
   }
 
