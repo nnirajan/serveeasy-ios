@@ -8,5 +8,5 @@ enum NativeErrorCode {
 	static let permissionDenied = "PERMISSION_DENIED"
 	static let permissionRestricted = "PERMISSION_RESTRICTED"
 	static let locationUnavailable = "LOCATION_UNAVAILABLE"
-	// Added with its module: PUSH_* (step 11).
+	static let pushRegistrationFailed = "PUSH_REGISTRATION_FAILED"
 }

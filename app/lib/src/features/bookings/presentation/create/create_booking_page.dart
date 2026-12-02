@@ -21,10 +21,14 @@ import 'create_booking_cubit.dart';
 /// Stateful only to own the notes [TextEditingController] (typing never
 /// goes through the cubit, so keystrokes don't rebuild the slot grid).
 class CreateBookingPage extends StatefulWidget {
-  const CreateBookingPage({required this.service, super.key});
+  const CreateBookingPage({required this.service, this.onBooked, super.key});
 
   /// From the detail screen: name, provider and price for the summary.
   final Service service;
+
+  /// After the server created the booking (the route uses it to ask for
+  /// notification permission at this moment).
+  final VoidCallback? onBooked;
 
   @override
   State<CreateBookingPage> createState() => _CreateBookingPageState();
@@ -62,6 +66,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
         GoRouter.of(context)
           ..go(Routes.bookingsTab(BookingsTab.upcoming.name))
           ..push(Routes.bookingDetail(booking.id), extra: booking);
+        widget.onBooked?.call();
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Book a time')),

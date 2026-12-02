@@ -10,6 +10,7 @@ import 'src/core/di/injector.dart';
 import 'src/core/env/app_env.dart';
 import 'src/core/logging/app_bloc_observer.dart';
 import 'src/core/logging/app_logger.dart';
+import 'src/core/push/push_service.dart';
 import 'src/core/realtime/realtime_lifecycle.dart';
 import 'src/core/router/app_router.dart';
 import 'src/features/auth/presentation/session/session_cubit.dart';
@@ -54,6 +55,16 @@ Future<void> bootstrap(AppEnv env) async {
       router: getIt<AppRouter>().router,
       session: getIt<SessionCubit>(),
       connectivity: getIt<ConnectivityCubit>(),
+    ),
+  );
+
+  // Push AFTER runApp: a tap that cold-started the app is delivered as
+  // soon as Dart is listening, and it navigates the router — which must
+  // already be running. (Signed out? The redirect keeps it in `?from=`.)
+  unawaited(
+    getIt<PushService>().start(
+      initiallySignedIn: session.state is SessionAuthenticated,
+      signedIn: session.stream.map((state) => state is SessionAuthenticated),
     ),
   );
 }

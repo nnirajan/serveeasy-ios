@@ -1,0 +1,11 @@
+{
+  "Simulator Target Bundle": "com.nirajan.serveeasy",
+  "aps": {
+    "alert": {
+      "title": "Booking confirmed",
+      "body": "Deep house clean with Sparkle Cleaning Co is confirmed."
+    },
+    "sound": "default"
+  },
+  "link": "serveeasy://bookings/bkg_1"
+}

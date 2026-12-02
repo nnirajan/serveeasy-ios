@@ -1,0 +1,11 @@
+{
+  "Simulator Target Bundle": "com.nirajan.serveeasy",
+  "aps": {
+    "alert": {
+      "title": "Your provider is on the way",
+      "body": "Blocked drain is now in progress."
+    },
+    "sound": "default"
+  },
+  "link": "serveeasy://bookings/bkg_2"
+}

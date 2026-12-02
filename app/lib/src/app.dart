@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/connectivity/connectivity_cubit.dart';
+import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/session/session_cubit.dart';
 
@@ -38,6 +39,7 @@ class ServeEasyApp extends StatelessWidget {
         // Follows the iOS appearance setting, including live changes.
         themeMode: ThemeMode.system,
         routerConfig: router,
+        scaffoldMessengerKey: AppRouter.scaffoldMessengerKey,
       ),
     );
   }

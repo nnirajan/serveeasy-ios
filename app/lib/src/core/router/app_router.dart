@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/login/login_cubit.dart';
 import '../../features/auth/presentation/login/login_page.dart';
@@ -27,6 +27,7 @@ import '../../features/services/presentation/detail/service_detail_page.dart';
 import '../../features/services/presentation/list/services_cubit.dart';
 import '../../features/services/presentation/list/services_page.dart';
 import '../di/injector.dart';
+import '../push/push_service.dart';
 import 'app_shell.dart';
 import 'placeholder_page.dart';
 import 'routes.dart';
@@ -103,6 +104,22 @@ class AppRouter {
     }
   }
 
+  /// First booking → the moment to ask for notifications ("we'll tell you
+  /// when it's confirmed"). Only prompts if never asked; a denial gets one
+  /// calm explanation, not a nag (iOS won't show the prompt again anyway).
+  static Future<void> _askForPushPermission() async {
+    final access = await getIt<PushService>().askIfNeeded();
+    if (access != PushAccess.denied) return;
+    scaffoldMessengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          "Notifications are off. You'll still see status changes in "
+          'My bookings.',
+        ),
+      ),
+    );
+  }
+
   /// `serveeasy://bookings/42` → `/bookings/42`.
   ///
   /// In a custom-scheme URL the first segment is the URI *host*
@@ -138,6 +155,10 @@ class AppRouter {
   /// their `parentNavigatorKey`, so they're pushed over the tab bar (like
   /// UIKit's `hidesBottomBarWhenPushed`) instead of inside the tab.
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+  /// Given to MaterialApp: shows app-level snackbars that must survive the
+  /// navigation that just happened (e.g. after booking).
+  static final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
   static final List<RouteBase> _routes = [
     GoRoute(
@@ -207,7 +228,10 @@ class AppRouter {
                             repository: getIt(),
                             serviceId: service.id,
                           )..loadSlots(),
-                          child: CreateBookingPage(service: service),
+                          child: CreateBookingPage(
+                            service: service,
+                            onBooked: _askForPushPermission,
+                          ),
                         );
                       },
                     ),

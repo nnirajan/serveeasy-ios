@@ -27,6 +27,7 @@ import '../network/connectivity_interceptor.dart';
 import '../network/dio_client.dart';
 import '../network/logging_interceptor.dart';
 import '../platform/pigeon/keychain_api.g.dart';
+import '../push/push_service.dart';
 import '../realtime/realtime_socket.dart';
 import '../router/app_router.dart';
 import '../storage/keychain_token_store.dart';
@@ -137,6 +138,25 @@ Future<void> configureDependencies(AppEnv env) async {
         },
       ),
       dispose: (socket) => socket.dispose(),
+    )
+    // Push: token → POST /devices (auth via the main Dio); a tapped
+    // notification's `link` opens like a deep link.
+    ..registerLazySingleton<PushService>(
+      () => PushService(
+        registerToken: (token) => getIt<Dio>().post<void>(
+          '/devices',
+          data: {'token': token, 'platform': 'ios'},
+        ),
+        openLink: (link) {
+          final uri = Uri.tryParse(link);
+          if (uri == null) return;
+          getIt<AppRouter>().router.go(
+            AppRouter.appPathFromDeepLink(uri) ?? link,
+          );
+        },
+        logger: getIt(),
+      ),
+      dispose: (push) => push.dispose(),
     )
     // Features
     ..registerLazySingleton<AuthRepository>(
