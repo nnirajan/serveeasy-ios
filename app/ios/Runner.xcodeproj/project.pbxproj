@@ -9,10 +9,13 @@
 /* Begin PBXBuildFile section */
 		08F3F0976D89D8E3EDFEC32F /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31F7E0391C9DE5AC966759E8 /* LocationManager.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		173D42B6F08B59DED4EB25E8 /* ProviderMarkerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42B69FBF41616F008C9CCAD1 /* ProviderMarkerViews.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		533691322244977ED899B03C /* NativeErrorCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD82FEDBF82C89AF64573D9 /* NativeErrorCode.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		76B59DF2DA64C01CE7E0D4D2 /* NearbyMapApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5761EDA511D2047998791AE0 /* NearbyMapApi.g.swift */; };
+		76E4B09D146F22B91A2FB69C /* NearbyMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7828C68690A2EE451A14A368 /* NearbyMapView.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7A519FBC849DDB5984698B34 /* KeychainHostApiImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9940DE859162C5CD61D37F7E /* KeychainHostApiImpl.swift */; };
@@ -56,9 +59,12 @@
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		42B69FBF41616F008C9CCAD1 /* ProviderMarkerViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProviderMarkerViews.swift; sourceTree = "<group>"; };
+		5761EDA511D2047998791AE0 /* NearbyMapApi.g.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NearbyMapApi.g.swift; sourceTree = "<group>"; };
 		616D6BCF0D24EF80EDA13A23 /* LocationHostApiImpl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocationHostApiImpl.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		7828C68690A2EE451A14A368 /* NearbyMapView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NearbyMapView.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
@@ -127,11 +133,22 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		42AA1E37F98BE38D29C5E378 /* Map */ = {
+			isa = PBXGroup;
+			children = (
+				7828C68690A2EE451A14A368 /* NearbyMapView.swift */,
+				42B69FBF41616F008C9CCAD1 /* ProviderMarkerViews.swift */,
+			);
+			name = Map;
+			path = Map;
+			sourceTree = "<group>";
+		};
 		82335C13733FCF881D9EDE38 /* Pigeon */ = {
 			isa = PBXGroup;
 			children = (
 				93090888BC672CD0C3318611 /* KeychainApi.g.swift */,
 				CFC242CE42B329869F75FEE1 /* LocationApi.g.swift */,
+				5761EDA511D2047998791AE0 /* NearbyMapApi.g.swift */,
 			);
 			name = Pigeon;
 			path = Pigeon;
@@ -184,6 +201,7 @@
 				27838341E2B7AFDB39B506B5 /* Keychain */,
 				41BED095C5913FF668A2FACC /* Shared */,
 				25AC7B4198863E5A2D512A47 /* Location */,
+				42AA1E37F98BE38D29C5E378 /* Map */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -352,6 +370,9 @@
 				08F3F0976D89D8E3EDFEC32F /* LocationManager.swift in Sources */,
 				878AB004A43F4C7F114BF721 /* LocationApi.g.swift in Sources */,
 				DCF248D084EB336E9601FB0A /* LocationHostApiImpl.swift in Sources */,
+				76E4B09D146F22B91A2FB69C /* NearbyMapView.swift in Sources */,
+				76B59DF2DA64C01CE7E0D4D2 /* NearbyMapApi.g.swift in Sources */,
+				173D42B6F08B59DED4EB25E8 /* ProviderMarkerViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

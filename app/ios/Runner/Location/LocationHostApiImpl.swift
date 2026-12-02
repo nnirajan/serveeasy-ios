@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import UIKit
 
 // MARK: - LocationHostApiImpl
 /// Implements the Pigeon-generated `LocationHostApi` (what Dart calls) by
@@ -32,6 +33,13 @@ final class LocationHostApiImpl: LocationHostApi {
 		} catch {
 			throw Self.pigeonError(from: error)
 		}
+	}
+
+	/// Sync Pigeon handlers run on the main thread, where UIApplication
+	/// must be used.
+	func openSettings() throws {
+		guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+		UIApplication.shared.open(url)
 	}
 
 	// MARK: - Mapping (shared with the stream handler)

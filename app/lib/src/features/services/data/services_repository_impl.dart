@@ -21,12 +21,14 @@ class ServicesRepositoryImpl implements ServicesRepository {
   final ServicesCache _cache;
   final AppLogger _logger;
 
-  static const pageSize = 10;
-
   @override
-  ServicesPage? cachedPage(ServicesQuery query, {required int page}) {
+  ServicesPage? cachedPage(
+    ServicesQuery query, {
+    required int page,
+    int pageSize = ServicesRepository.defaultPageSize,
+  }) {
     try {
-      final cached = _cache.readPage(_cacheKey(query, page));
+      final cached = _cache.readPage(_cacheKey(query, page, pageSize));
       if (cached == null) return null;
       return ServicesPage(
         items: servicesFromJson(cached.items),
@@ -45,11 +47,12 @@ class ServicesRepositoryImpl implements ServicesRepository {
   Future<Result<ServicesPage>> fetchPage(
     ServicesQuery query, {
     required int page,
+    int pageSize = ServicesRepository.defaultPageSize,
   }) {
     return runApiCall(() async {
       final response = await _dio.get<Map<String, Object?>>(
         '/services',
-        queryParameters: _queryParameters(query, page),
+        queryParameters: _queryParameters(query, page, pageSize),
       );
       final json = response.data ?? const {};
       final items = json['items']! as List<Object?>;
@@ -64,7 +67,7 @@ class ServicesRepositoryImpl implements ServicesRepository {
       );
       await _saveQuietly(
         () => _cache.savePage(
-          _cacheKey(query, page),
+          _cacheKey(query, page, pageSize),
           items: items,
           hasMore: hasMore,
         ),
@@ -94,8 +97,12 @@ class ServicesRepositoryImpl implements ServicesRepository {
   // ---------------------------------------------------------------------------
 
   /// Domain query → API parameters. Cents become the API's decimal prices;
-  /// empty/unset filters are left out.
-  static Map<String, Object> _queryParameters(ServicesQuery query, int page) {
+  /// empty/unset filters are left out; `near` adds a rounded lat/lng.
+  static Map<String, Object> _queryParameters(
+    ServicesQuery query,
+    int page,
+    int pageSize,
+  ) {
     final search = query.search.trim();
     return {
       'page': page,
@@ -104,13 +111,19 @@ class ServicesRepositoryImpl implements ServicesRepository {
       if (query.category != null) 'category': query.category!,
       if (query.minPriceCents != null) 'min_price': query.minPriceCents! / 100,
       if (query.maxPriceCents != null) 'max_price': query.maxPriceCents! / 100,
+      // ~110 m precision: enough to sort by distance, stable cache keys as
+      // the user moves a little, and we don't send their exact position.
+      if (query.near case final near?) ...{
+        'lat': near.latitude.toStringAsFixed(3),
+        'lng': near.longitude.toStringAsFixed(3),
+      },
     };
   }
 
   /// Stable key for one query + page, e.g. `category=Beauty&page=1&size=10`
   /// (sorted, so the same query always maps to the same entry).
-  static String _cacheKey(ServicesQuery query, int page) {
-    final entries = _queryParameters(query, page).entries.toList()
+  static String _cacheKey(ServicesQuery query, int page, int pageSize) {
+    final entries = _queryParameters(query, page, pageSize).entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     return entries.map((e) => '${e.key}=${e.value}').join('&');
   }

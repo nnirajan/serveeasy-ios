@@ -18,6 +18,8 @@ import '../../features/bookings/presentation/create/create_booking_page.dart';
 import '../../features/bookings/presentation/detail/booking_detail_cubit.dart';
 import '../../features/bookings/presentation/detail/booking_detail_page.dart';
 import '../../features/bookings/presentation/list/bookings_page.dart';
+import '../../features/nearby/presentation/nearby_cubit.dart';
+import '../../features/nearby/presentation/nearby_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/services/domain/entities/service.dart';
 import '../../features/services/presentation/detail/service_detail_cubit.dart';
@@ -198,8 +200,11 @@ class AppRouter {
           routes: [
             GoRoute(
               path: Routes.nearby,
-              builder: (context, state) =>
-                  const PlaceholderPage(title: 'Nearby'),
+              // `..start()`: check access / ask, then load providers.
+              builder: (context, state) => BlocProvider(
+                create: (_) => getIt<NearbyCubit>()..start(),
+                child: const NearbyPage(),
+              ),
             ),
           ],
         ),

@@ -76,6 +76,10 @@ abstract class LocationHostApi {
   /// A single fresh position (`CLLocationManager.requestLocation`).
   @async
   LocationFix currentLocation();
+
+  /// Opens this app's page in the Settings app (the only place a denied
+  /// permission can be turned back on).
+  void openSettings();
 }
 
 /// Continuous updates. Listening in Dart starts `startUpdatingLocation`;

@@ -1,20 +1,11 @@
-import 'package:equatable/equatable.dart';
 import 'package:flutter/services.dart';
 
 import '../errors/app_failure.dart';
 import '../errors/result.dart';
 import '../platform/pigeon/location_api.g.dart' as pigeon;
+import 'geo_point.dart';
 
-/// A latitude/longitude pair (degrees, WGS 84).
-class GeoPoint extends Equatable {
-  const GeoPoint(this.latitude, this.longitude);
-
-  final double latitude;
-  final double longitude;
-
-  @override
-  List<Object?> get props => [latitude, longitude];
-}
+export 'geo_point.dart';
 
 /// What the UI needs to know about location access. Mirrors the native
 /// states one-to-one, so each gets its own message and action.
@@ -50,6 +41,9 @@ abstract interface class LocationService {
   /// One fresh position. `PermissionFailure` / `LocationUnavailableFailure`.
   Future<Result<GeoPoint>> currentLocation();
 
+  /// Opens this app's page in Settings (to re-enable a denied permission).
+  Future<void> openSettings();
+
   /// Live positions while listened to. Cancelling the subscription stops
   /// Core Location (battery). Errors are [AppFailure]s.
   Stream<GeoPoint> watch();
@@ -77,6 +71,9 @@ class NativeLocationService implements LocationService {
       return Err(_failure(error));
     }
   }
+
+  @override
+  Future<void> openSettings() => _api.openSettings();
 
   @override
   Stream<GeoPoint> watch() => pigeon

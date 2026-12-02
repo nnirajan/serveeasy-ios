@@ -49,12 +49,17 @@ const _service = Service(
 /// Returns one page with one service; no network, no cache.
 class _FakeServicesRepository implements ServicesRepository {
   @override
-  ServicesPage? cachedPage(ServicesQuery query, {required int page}) => null;
+  ServicesPage? cachedPage(
+    ServicesQuery query, {
+    required int page,
+    int pageSize = ServicesRepository.defaultPageSize,
+  }) => null;
 
   @override
   Future<Result<ServicesPage>> fetchPage(
     ServicesQuery query, {
     required int page,
+    int pageSize = ServicesRepository.defaultPageSize,
   }) async =>
       const Ok(ServicesPage(items: [_service], page: 1, hasMore: false));
 

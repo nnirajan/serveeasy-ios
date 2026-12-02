@@ -299,6 +299,9 @@ protocol LocationHostApi {
   func requestPermission() async throws -> LocationPermission
   /// A single fresh position (`CLLocationManager.requestLocation`).
   func currentLocation() async throws -> LocationFix
+  /// Opens this app's page in the Settings app (the only place a denied
+  /// permission can be turned back on).
+  func openSettings() throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -356,6 +359,21 @@ class LocationHostApiSetup {
       }
     } else {
       currentLocationChannel.setMessageHandler(nil)
+    }
+    /// Opens this app's page in the Settings app (the only place a denied
+    /// permission can be turned back on).
+    let openSettingsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.serveeasy.LocationHostApi.openSettings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      openSettingsChannel.setMessageHandler { _, reply in
+        do {
+          try api.openSettings()
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      openSettingsChannel.setMessageHandler(nil)
     }
   }
 }

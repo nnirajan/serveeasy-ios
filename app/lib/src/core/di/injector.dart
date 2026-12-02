@@ -13,6 +13,7 @@ import '../../features/bookings/data/bookings_cache.dart';
 import '../../features/bookings/data/bookings_repository_impl.dart';
 import '../../features/bookings/domain/repositories/bookings_repository.dart';
 import '../../features/bookings/presentation/list/bookings_cubit.dart';
+import '../../features/nearby/presentation/nearby_cubit.dart';
 import '../../features/services/data/services_cache.dart';
 import '../../features/services/data/services_repository_impl.dart';
 import '../../features/services/domain/repositories/services_repository.dart';
@@ -173,6 +174,9 @@ Future<void> configureDependencies(AppEnv env) async {
     ..registerFactory<RegisterCubit>(() => RegisterCubit(getIt()))
     ..registerFactory<ServicesCubit>(
       () => ServicesCubit(repository: getIt(), connectivity: getIt()),
+    )
+    ..registerFactory<NearbyCubit>(
+      () => NearbyCubit(location: getIt(), services: getIt()),
     )
     // One per "My bookings" tab: the tab is passed in at creation,
     // getIt<BookingsCubit>(param1: BookingsTab.upcoming).

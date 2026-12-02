@@ -34,5 +34,11 @@ import UIKit
 			with: messenger,
 			streamHandler: LocationUpdatesStreamHandlerImpl(manager: locationManager)
 		)
+
+		// Native MapKit view, created by Flutter's `UiKitView`.
+		engineBridge.pluginRegistry.registrar(forPlugin: "NearbyMapView")?.register(
+			NearbyMapViewFactory(messenger: messenger),
+			withId: NearbyMapViewFactory.viewType
+		)
 	}
 }
