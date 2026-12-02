@@ -13,6 +13,7 @@ import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../services/domain/entities/service.dart';
 import '../../domain/entities/slot.dart';
+import '../../domain/repositories/bookings_repository.dart';
 import 'create_booking_cubit.dart';
 
 /// Pick date → slot → notes → confirm. The cubit is provided by the route.
@@ -53,9 +54,14 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
           previous.booking == null && current.booking != null,
       listener: (context, state) {
         final booking = state.booking!;
-        // `go`, not `push`: the booking flow is finished and leaves the
-        // stack; Back from the detail won't return to a used form.
-        context.go(Routes.bookingDetail(booking.id), extra: booking);
+        // 1. `go` to My bookings on Upcoming (where a new booking lives).
+        //    `go` replaces the stack: the finished form is gone, so Back
+        //    never returns to it.
+        // 2. `push` the new booking's detail on top. Back from it lands on
+        //    the Upcoming tab, showing the new booking.
+        GoRouter.of(context)
+          ..go(Routes.bookingsTab(BookingsTab.upcoming.name))
+          ..push(Routes.bookingDetail(booking.id), extra: booking);
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Book a time')),
